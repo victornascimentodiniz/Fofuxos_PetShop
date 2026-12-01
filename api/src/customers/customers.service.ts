@@ -51,14 +51,24 @@ export class CustomersService {
     if (typeof data.name !== 'undefined' && !data.name) throw new BadRequestException('Nome é obrigatório.');
     return data;
   }
-  async create(dto:CustomerDto) {
-    try { return await this.db.customer.create({data:this.customerData(dto) as Prisma.CustomerCreateInput}); }
-    catch(e) {this.handle(e)}
+  async create(dto:CustomerDto,userId:string,ipAddress?:string) {
+    try {
+      return await this.db.$transaction(async tx => {
+        const customer = await tx.customer.create({data:this.customerData(dto) as Prisma.CustomerCreateInput});
+        await tx.auditLog.create({data:{userId,ipAddress,action:'CUSTOMER_CREATE',entity:'Customer',entityId:customer.id,description:`Cliente cadastrado: ${customer.name}.`}});
+        return customer;
+      });
+    } catch(e) {this.handle(e)}
   }
-  async update(id:string,dto:CustomerDto) {
+  async update(id:string,dto:CustomerDto,userId:string,ipAddress?:string) {
     await this.get(id);
-    try { return await this.db.customer.update({where:{id},data:this.customerData(dto) as Prisma.CustomerUpdateInput}); }
-    catch(e) {this.handle(e)}
+    try {
+      return await this.db.$transaction(async tx => {
+        const customer = await tx.customer.update({where:{id},data:this.customerData(dto) as Prisma.CustomerUpdateInput});
+        await tx.auditLog.create({data:{userId,ipAddress,action:'CUSTOMER_UPDATE',entity:'Customer',entityId:id,description:`Cadastro do cliente ${customer.name} atualizado.`}});
+        return customer;
+      });
+    } catch(e) {this.handle(e)}
   }
   private petData(dto:PetDto) {
     const data = normalize(dto,petFields);
@@ -71,13 +81,21 @@ export class CustomersService {
     if (data.name === null || data.species === null) throw new BadRequestException('Nome e espécie são obrigatórios.');
     return data;
   }
-  async createPet(customerId:string,dto:PetDto) {
+  async createPet(customerId:string,dto:PetDto,userId:string,ipAddress?:string) {
     await this.get(customerId);
-    return this.db.pet.create({data:{...this.petData(dto),customer:{connect:{id:customerId}}} as Prisma.PetCreateInput});
+    return this.db.$transaction(async tx => {
+      const pet = await tx.pet.create({data:{...this.petData(dto),customer:{connect:{id:customerId}}} as Prisma.PetCreateInput});
+      await tx.auditLog.create({data:{userId,ipAddress,action:'PET_CREATE',entity:'Pet',entityId:pet.id,description:`Pet ${pet.name} cadastrado para cliente ${customerId}.`}});
+      return pet;
+    });
   }
-  async updatePet(customerId:string,petId:string,dto:PetDto) {
+  async updatePet(customerId:string,petId:string,dto:PetDto,userId:string,ipAddress?:string) {
     const pet = await this.db.pet.findFirst({where:{id:petId,customerId}});
     if (!pet) throw new NotFoundException('Pet não encontrado para este cliente.');
-    return this.db.pet.update({where:{id:petId},data:this.petData(dto) as Prisma.PetUpdateInput});
+    return this.db.$transaction(async tx => {
+      const updated = await tx.pet.update({where:{id:petId},data:this.petData(dto) as Prisma.PetUpdateInput});
+      await tx.auditLog.create({data:{userId,ipAddress,action:'PET_UPDATE',entity:'Pet',entityId:petId,description:`Cadastro do pet ${updated.name} atualizado.`}});
+      return updated;
+    });
   }
 }

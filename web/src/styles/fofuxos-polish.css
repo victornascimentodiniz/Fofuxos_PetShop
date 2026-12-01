@@ -1,0 +1,99 @@
+/* Fofuxos Gestão — identidade visual unificada 20.9
+   Escopo: gerencial Web. Sem alteração de regras de negócio. */
+:root {
+  --fx-rose: #aa4276;
+  --fx-teal: #168b83;
+  --fx-violet: #6e69bd;
+  --fx-amber: #c98927;
+  --fx-ink: #222c3b;
+  --fx-line: #e1e6ee;
+  --fx-shadow: 0 9px 28px rgba(29, 38, 56, .055);
+}
+.fofuxos-workspace { position: relative; isolation: isolate; }
+.fofuxos-workspace::before {
+  position: absolute; content: ''; pointer-events: none; z-index: -1;
+  top: 0; left: 0; right: 0; height: 240px;
+  background: radial-gradient(ellipse 60% 100% at 7% 0%, rgba(170,66,118,.075), transparent 72%),
+              radial-gradient(ellipse 50% 100% at 92% 5%, rgba(22,139,131,.07), transparent 70%);
+}
+.fofuxos-workspace > :first-child { animation: fx-in .24s ease-out both; }
+@keyframes fx-in { from {opacity:.65; transform:translateY(5px)} to {opacity:1; transform:translateY(0)} }
+@media (prefers-reduced-motion: reduce) { .fofuxos-workspace > :first-child {animation:none} }
+/* Tipografia e respiro consistentes em todas as páginas internas. */
+.fofuxos-workspace h1 { letter-spacing: -.035em; line-height: 1.18; }
+.fofuxos-workspace h2 { letter-spacing: -.02em; }
+.fofuxos-workspace :is(article,section,div)[class~="bg-white"][class*="rounded-2xl"],
+.fofuxos-workspace :is(article,section,div)[class~="bg-white"][class*="rounded-xl"][class*="border"],
+.fofuxos-workspace .finance-card {
+  border-color: var(--fx-line);
+  box-shadow: var(--fx-shadow);
+}
+.fofuxos-workspace :is(article,section,div)[class~="bg-white"][class*="rounded-2xl"] { transition: border-color .16s, box-shadow .16s; }
+.fofuxos-workspace :is(article,section,div)[class~="bg-white"][class*="rounded-2xl"]:hover { border-color:#d1dbe8; }
+/* Inputs, ações, tabelas e estados de foco. */
+.fofuxos-workspace :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea) {
+  border-radius: 11px; transition: border-color .16s, box-shadow .16s;
+}
+.fofuxos-workspace :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea):focus-visible {
+  outline: none; border-color: #b86b91; box-shadow: 0 0 0 3px rgba(173,70,121,.14);
+}
+.fofuxos-workspace button:not(:disabled) { transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+.fofuxos-workspace button:not(:disabled):active { transform: translateY(1px); }
+.fofuxos-workspace table { border-collapse: separate; border-spacing:0; }
+.fofuxos-workspace table thead th { font-size: .75rem; font-weight: 700; letter-spacing: .02em; }
+.fofuxos-workspace table tbody tr { transition: background-color .14s ease; }
+.fofuxos-workspace table tbody tr:hover { background-color: #f5f8fc; }
+.fofuxos-workspace table tbody td { line-height:1.5; }
+.fofuxos-workspace [role="dialog"] { border:1px solid #e3e7ef; box-shadow:0 24px 72px #0f172a35; }
+.fofuxos-workspace :is(.text-gray-500,.text-slate-500) { line-height:1.5; }
+/* Formulários e cartões especializados já existentes. */
+.fofuxos-workspace :is(.catalog-card,.product-card,.stock-panel,.supplier-panel,.purchase-card,.finance-card) {
+  transition: box-shadow .16s ease, border-color .16s ease;
+}
+.fofuxos-workspace :is(.catalog-card,.product-card,.stock-panel,.supplier-panel,.purchase-card,.finance-card):hover {
+  box-shadow: 0 12px 32px rgba(29,38,56,.08);
+}
+/* Financeiro recebe cores semânticas, não aleatórias. */
+.fofuxos-workspace .finance .finance-card { border-radius: 18px; }
+.fofuxos-workspace .finance .finance-metric { position:relative; overflow:hidden; padding:21px 22px; min-height:125px; }
+.fofuxos-workspace .finance .finance-metric::after { content:''; position:absolute; width:95px;height:95px;right:-33px;top:-35px;border-radius:50%;background:currentColor;opacity:.045;pointer-events:none; }
+.fofuxos-workspace .finance .finance-metric::before {content:'';position:absolute;left:0;top:17px;bottom:17px;width:4px;border-radius:0 5px 5px 0;background:currentColor;opacity:.8;}
+.fofuxos-workspace .finance .finance-metric strong { display:block; margin-top:12px; letter-spacing:-.035em; font-size:clamp(1.25rem,2vw,1.75rem); font-variant-numeric:tabular-nums; }
+.fofuxos-workspace .finance .finance-metric--payable {color:#ad4f5c;background:linear-gradient(115deg,#fff 58%,#fff3f2)}
+.fofuxos-workspace .finance .finance-metric--receivable {color:#178c7d;background:linear-gradient(115deg,#fff 58%,#eaf9f4)}
+.fofuxos-workspace .finance .finance-metric--paid {color:#7a6ab8;background:linear-gradient(115deg,#fff 58%,#f3f0ff)}
+.fofuxos-workspace .finance .finance-metric--received {color:#3487ad;background:linear-gradient(115deg,#fff 58%,#eaf7fc)}
+.fofuxos-workspace .finance .finance-metric .finance-metric-label {color:#566275;font-weight:600}
+.fofuxos-workspace .finance .finance-metric .finance-metric-icon { display:inline-flex;align-items:center;justify-content:center; height:33px;width:33px;border-radius:11px;background:currentColor;position:relative; }
+.fofuxos-workspace .finance .finance-metric .finance-metric-icon svg {position:relative;color:white;z-index:1}
+.fofuxos-workspace .finance .finance-status {display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-weight:700;font-size:12px;white-space:nowrap}
+.fofuxos-workspace .finance .finance-status::before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.fofuxos-workspace .finance .finance-status--open {color:#9a661f;background:#fff2d9}
+.fofuxos-workspace .finance .finance-status--paid {color:#167c64;background:#ddf6ed}
+.fofuxos-workspace .finance .finance-status--cancelled {color:#697387;background:#edf0f5}
+.fofuxos-workspace .finance table thead { background:#f8fafc; }
+.fofuxos-workspace .finance table thead th {padding:14px 12px}
+.fofuxos-workspace .finance table tbody td {padding:15px 12px}
+.fofuxos-workspace .finance .finance-primary {box-shadow:0 5px 15px rgba(173,70,121,.19);}
+.fofuxos-workspace .finance .finance-primary:hover:not(:disabled) {background:#913962;border-color:#913962}
+.fofuxos-workspace .finance .finance-action:hover:not(:disabled) {background:#fff0f6}
+/* Tema noturno: contraste preservado, inclusive na interação. */
+html.dark .fofuxos-workspace { --fx-line:#35475c;--fx-shadow:0 8px 30px #02071242; }
+html.dark .fofuxos-workspace::before {background:radial-gradient(ellipse 65% 100% at 3% 0%,#bd669018,transparent 72%),radial-gradient(ellipse 60% 100% at 92% 0%,#2cb09a13,transparent 70%)}
+html.dark .fofuxos-workspace table tbody tr:hover {background-color:#283a4d !important;color:#f0f4f8}
+html.dark .fofuxos-workspace :is(article,section,div)[class~="bg-white"][class*="rounded-2xl"]:hover {border-color:#50617a}
+html.dark .fofuxos-workspace [role="dialog"] {border-color:#42546a}
+html.dark .fofuxos-workspace .finance .finance-metric--payable {background:linear-gradient(115deg,#1c2939 50%,#462d3e);color:#f4a8b1}
+html.dark .fofuxos-workspace .finance .finance-metric--receivable {background:linear-gradient(115deg,#1c2939 50%,#1b463e);color:#8de1c9}
+html.dark .fofuxos-workspace .finance .finance-metric--paid {background:linear-gradient(115deg,#1c2939 50%,#343159);color:#c5b8ff}
+html.dark .fofuxos-workspace .finance .finance-metric--received {background:linear-gradient(115deg,#1c2939 50%,#234058);color:#a1d9f3}
+html.dark .fofuxos-workspace .finance .finance-metric .finance-metric-label {color:#d5e0ee}
+html.dark .fofuxos-workspace .finance .finance-status--open {background:#4b381d;color:#ffe0a8}
+html.dark .fofuxos-workspace .finance .finance-status--paid {background:#1b483b;color:#a6f3d5}
+html.dark .fofuxos-workspace .finance .finance-status--cancelled {background:#303b4e;color:#c6d3e6}
+html.dark .fofuxos-workspace .finance table thead {background:#172435}
+html.dark .fofuxos-workspace .finance .finance-action:hover:not(:disabled) {background:#483046}
+@media print {
+  .fofuxos-workspace::before {display:none}
+  .fofuxos-workspace :is(article,section,div)[class~="bg-white"] {box-shadow:none}
+}

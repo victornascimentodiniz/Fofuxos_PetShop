@@ -1,0 +1,192 @@
+
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  ReceiptText,
+  Package,
+  Layers3,
+  Grid2X2,
+  Tag,
+  Warehouse,
+  Truck,
+  Building2,
+  Users,
+  Scissors,
+  Wallet,
+  ChartNoAxesCombined,
+  Settings,
+  ShieldCheck,
+  UserRoundCog,
+  ClipboardList,
+} from 'lucide-react'
+
+// ============================================
+// MENU PRINCIPAL DO SISTEMA
+// ============================================
+
+export const navigation = [
+  {
+    title: 'PRINCIPAL',
+
+    items: [
+      {
+        label: 'Visão geral',
+        path: '/',
+        icon: LayoutDashboard,
+        permission: 'dashboard.view',
+      },
+      {
+        label: 'Frente de caixa',
+        path: '/caixa',
+        icon: ShoppingCart,
+        permission: 'pos.access',
+      },
+      {
+        label: 'Controle de caixas',
+        path: '/controle-caixas',
+        icon: Wallet,
+        permission: 'sales.view',
+      },
+      {
+        label: 'Relatórios gerenciais',
+        path: '/relatorios',
+        icon: ChartNoAxesCombined,
+        permission: 'sales.view',
+      },
+      {
+        label: 'Vendas',
+        path: '/vendas',
+        icon: ReceiptText,
+        permission: 'sales.view',
+      },
+      {
+        label: 'Produtos',
+        path: '/produtos',
+        icon: Package,
+        permission: 'products.view',
+      },
+      {
+        label: 'Grupos de atendimento',
+        path: '/grupos-atendimento',
+        icon: Grid2X2,
+        permission: 'products.view',
+      },
+      {
+        label: 'Categorias',
+        path: '/categorias',
+        icon: Layers3,
+        permission: 'categories.view',
+      },
+      {
+        label: 'Marcas',
+        path: '/marcas',
+        icon: Tag,
+        permission: 'brands.view',
+      },
+      {
+        label: 'Estoque',
+        path: '/estoque',
+        icon: Warehouse,
+        permission: 'stock.view',
+      },
+      {
+        label: 'Compras',
+        path: '/compras',
+        icon: Truck,
+        permission: 'purchases.view',
+      },
+      {
+        label: 'Fornecedores',
+        path: '/fornecedores',
+        icon: Building2,
+        permission: 'suppliers.view',
+      },
+    ],
+  },
+
+  // ==========================================
+  // GERENCIAMENTO
+  // ==========================================
+
+  {
+    title: 'GERENCIAMENTO',
+
+    items: [
+      {
+        label: 'Clientes e pets',
+        path: '/clientes',
+        icon: Users,
+        permission: 'customers.view',
+      },
+      {
+        label: 'Banho e tosa',
+        path: '/servicos',
+        icon: Scissors,
+        permission: 'services.view',
+      },
+      {
+        label: 'Financeiro',
+        path: '/financeiro',
+        icon: Wallet,
+        permission: 'finance.view',
+      },
+      {
+        label: 'Relatórios',
+        path: '/relatorios',
+        icon: ChartNoAxesCombined,
+        permission: 'reports.view',
+      },
+    ],
+  },
+
+  // ==========================================
+  // ADMINISTRACAO
+  // ==========================================
+
+  {
+    title: 'ADMINISTRAÇÃO',
+
+    items: [
+      {
+        label: 'Usuários',
+        path: '/usuarios',
+        icon: UserRoundCog,
+        permission: 'users.view',
+      },
+      {
+        label: 'Perfis de acesso',
+        path: '/perfis',
+        icon: ShieldCheck,
+        permission: 'profiles.view',
+      },
+      {
+        label: 'Auditoria',
+        path: '/auditoria',
+        icon: ClipboardList,
+        permission: 'audit.view',
+      },
+      {
+        label: 'Configurações',
+        path: '/configuracoes',
+        icon: Settings,
+        permission: 'settings.view',
+      },
+    ],
+  },
+]
+
+// ============================================
+// DEFINIR ROTA INICIAL CONFORME AS PERMISSOES
+// ============================================
+
+export function getDefaultRoute(
+  permissions: string[],
+) {
+  const firstRoute = navigation
+    .flatMap((group) => group.items)
+    .find((item) =>
+      permissions.includes(item.permission),
+    )
+
+  return firstRoute?.path ?? '/sem-acesso'
+}

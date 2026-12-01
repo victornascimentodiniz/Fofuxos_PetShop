@@ -10,7 +10,7 @@ export default function Placeholder({
   title,
 }: PlaceholderProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 fx-placeholder">
 
       <div>
         <h1 className="text-3xl font-bold text-brand-dark">

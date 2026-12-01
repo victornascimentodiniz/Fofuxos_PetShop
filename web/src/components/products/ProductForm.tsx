@@ -15,6 +15,7 @@ import {
   LoaderCircle,
   Scale,
   Boxes,
+  Scissors,
 } from 'lucide-react'
 
 import type {
@@ -78,6 +79,7 @@ export default function ProductForm({
     salePrice: product?.salePrice ?? '',
 
     controlStock: product?.controlStock ?? true,
+    isService: product?.isService ?? false,
 
     minStock: product?.minStock ?? '0',
     maxStock: product?.maxStock ?? '',
@@ -114,7 +116,7 @@ export default function ProductForm({
       ? (grossProfit / cost) * 100
       : 0
 
-  const weight = form.saleType === 'WEIGHT'
+  const weight = !form.isService && form.saleType === 'WEIGHT'
 
   // Preserva categoria ou marca inativa
   // durante a edição de produtos inativos.
@@ -178,6 +180,7 @@ export default function ProductForm({
       decimal(form.maxStock) || null
 
     if (
+      !form.isService &&
       (!editing || canChangePrice) &&
       (
         !/^\d{1,12}(\.\d{1,2})?$/.test(salePrice) ||
@@ -240,13 +243,14 @@ export default function ProductForm({
 
       brandId: form.brandId || null,
 
-      controlStock: form.controlStock,
+      isService: form.isService,
+      controlStock: form.isService ? false : form.controlStock,
 
-      minStock,
+      minStock: form.isService ? '0' : minStock,
 
-      maxStock,
+      maxStock: form.isService ? null : maxStock,
 
-      location: form.location.trim() || null,
+      location: (!form.controlStock || form.isService) ? null : (form.location.trim() || null),
 
       observations:
         form.observations.trim() || null,
@@ -256,9 +260,9 @@ export default function ProductForm({
     // produto que já está cadastrado.
 
     if (!editing) {
-      payload.saleType = form.saleType
+      payload.saleType = form.isService ? 'UNIT' : form.saleType
 
-      payload.unit = weight ? 'KG' : 'UN'
+      payload.unit = form.isService ? 'UN' : (weight ? 'KG' : 'UN')
     }
 
     if (canViewCost) {
@@ -266,7 +270,7 @@ export default function ProductForm({
     }
 
     if (canChangePrice) {
-      payload.salePrice = salePrice
+      payload.salePrice = form.isService ? '0.00' : salePrice
     }
 
     setSaving(true)
@@ -483,9 +487,37 @@ export default function ProductForm({
 
               </section>
 
+              {/* TIPO DE CADASTRO */}
+              <section className="product-form-section">
+                <div className="product-section-title">
+                  <Scissors size={21} />
+                  <div>
+                    <h3>O que você está cadastrando?</h3>
+                    <p>Os campos se adaptam ao tipo selecionado.</p>
+                  </div>
+                </div>
+                <div className="product-sale-options">
+                  <button type="button" className={!form.isService ? 'product-sale-option selected' : 'product-sale-option'}
+                    aria-pressed={!form.isService}
+                    disabled={saving || (editing && Number(product?.currentStock ?? 0) !== 0)}
+                    onClick={() => update('isService', false)}>
+                    <Package size={24}/><div><strong>Produto</strong><small>Mercadoria, com ou sem controle de estoque</small></div>
+                  </button>
+                  <button type="button" className={form.isService ? 'product-sale-option selected' : 'product-sale-option'}
+                    aria-pressed={form.isService}
+                    disabled={saving || (editing && (Number(product?.currentStock ?? 0) !== 0 || product?.saleType !== 'UNIT'))}
+                    onClick={() => setForm(current => ({...current, isService: true, controlStock: false, saleType: 'UNIT', salePrice: '0', minStock: '0', maxStock: '', location: ''}))}>
+                    <Scissors size={24}/><div><strong>Serviço</strong><small>Banho, tosa e adicionais, preço por porte</small></div>
+                  </button>
+                </div>
+                {form.isService && <div className="product-help"><Info size={16}/>
+                  Não precisa informar um preço fixo ou prateleira. Após salvar, abra <strong>Atendimentos → Banho e Tosa → Montagem de serviços</strong> para definir os valores de cães e gatos por porte.
+                </div>}
+              </section>
+
               {/* COMERCIALIZACAO */}
 
-              <section className="product-form-section">
+              {!form.isService && <section className="product-form-section">
 
                 <div className="product-section-title">
                   <ShoppingCart size={21} />
@@ -652,11 +684,11 @@ export default function ProductForm({
                   </div>
                 )}
 
-              </section>
+              </section>}
 
               {/* ESTOQUE */}
 
-              <section className="product-form-section">
+              {!form.isService && <section className="product-form-section">
 
                 <div className="product-section-title">
                   <Warehouse size={21} />
@@ -759,7 +791,7 @@ export default function ProductForm({
                   através das movimentações de estoque.
                 </div>
 
-              </section>
+              </section>}
 
               {/* INFORMACOES ADICIONAIS */}
 
@@ -776,7 +808,7 @@ export default function ProductForm({
 
                 <div className="product-form-grid">
 
-                  <label className="product-field product-field-full">
+                  {!form.isService && form.controlStock && <label className="product-field product-field-full">
                     Localização na loja
 
                     <input
@@ -790,7 +822,7 @@ export default function ProductForm({
                       placeholder="Ex.: Prateleira 03"
                       maxLength={100}
                     />
-                  </label>
+                  </label>}
 
                   <label className="product-field product-field-full">
                     Observações

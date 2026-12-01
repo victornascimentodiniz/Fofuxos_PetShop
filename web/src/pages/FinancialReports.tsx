@@ -219,7 +219,7 @@ export default function FinancialReports() {
   // ============================================
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 fx-reports">
       {/* CABECALHO */}
 
       <header className="flex flex-wrap items-center justify-between gap-3 print:hidden">

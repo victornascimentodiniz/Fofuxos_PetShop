@@ -92,7 +92,7 @@ export default function Login() {
   }
 
   return (
-    <main className="flex min-h-dvh bg-brand-background">
+    <main className="flex min-h-dvh bg-brand-background fx-login">
 
       {/* Identidade visual */}
       <section className="relative hidden w-[46%] flex-col items-center justify-center overflow-hidden bg-brand-dark px-12 text-center lg:flex">

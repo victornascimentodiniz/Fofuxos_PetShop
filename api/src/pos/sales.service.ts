@@ -14,7 +14,7 @@ const ROUND = D.ROUND_HALF_UP;
 
 const SALE_SELECT = {
   id: true, number: true, clientRequestId: true, operationId: true,
-  cashSessionId: true, operatorId: true, status: true, subtotal: true,
+  cashSessionId: true, operatorId: true, bathVisit: { select: { id: true, lines: { select: { productId: true } }, deliveryOrder: { select: { id: true, items: { select: { productId: true, quantity: true } } } } } }, status: true, subtotal: true,
   discountAmount: true, totalAmount: true, notes: true, createdAt: true,
   cashSession: { select: { terminalCode: true } },
   operator: { select: { id: true, name: true } },
@@ -84,11 +84,18 @@ export class SalesService {
   // operador, terminal, itens, descontos e pagamentos corresponderem.
   private sameRequest(sale: SaleRecord, dto: CreateSaleDto, operatorId: string, terminalCode: string): boolean {
     if (sale.operatorId !== operatorId || sale.cashSession.terminalCode !== terminalCode) return false;
-    if (sale.items.length !== dto.items.length || sale.payments.length !== dto.payments.length) return false;
+    if ((sale.bathVisit?.id ?? null) !== (dto.bathVisitId ?? null)) return false;
+    if ((sale.bathVisit?.deliveryOrder?.id ?? null) !== (dto.deliveryOrderId ?? null)) return false;
+    if (sale.payments.length !== dto.payments.length) return false;
+    if (sale.items.length !== dto.items.length + (sale.bathVisit?.lines.length ?? 0) + (sale.bathVisit?.deliveryOrder?.items.length ?? 0)) return false;
+    if (sale.bathVisit?.lines.some(line => dto.items.some(item => item.productId === line.productId))) return false;
     if (sale.notes !== (dto.notes?.trim() || null)) return false;
     if (!sale.discountAmount.eq(dto.discountAmount ?? '0')) return false;
+    // O atendimento adiciona linhas de serviço a partir do banco; o DTO traz somente extras.
     const saleItems = new Map(sale.items.map((i) => [i.productId, i.quantity.toFixed(3)]));
     if (!dto.items.every((i) => saleItems.get(i.productId) === new D(i.quantity).toFixed(3))) return false;
+    if (sale.bathVisit?.deliveryOrder?.items.some(i=>saleItems.get(i.productId)!==i.quantity.toFixed(3))) return false;
+    if (!dto.bathVisitId && sale.items.length !== dto.items.length) return false;
     const normalize = (ps: { method: SalePaymentMethod; amount: string; receivedAmount?: string; reference?: string | null }[]) =>
       ps.map((p) => `${p.method}|${new D(p.amount).toFixed(2)}|${p.receivedAmount === undefined ? '' : new D(p.receivedAmount).toFixed(2)}|${p.reference?.trim() || ''}`).sort().join(';');
     return normalize(sale.payments.map((p) => ({ method: p.method, amount: p.amount.toFixed(2), receivedAmount: p.receivedAmount?.toFixed(2), reference: p.reference })))
@@ -99,6 +106,7 @@ export class SalesService {
     const term = search?.trim().slice(0, 150) || '';
     const where: Prisma.ProductWhereInput = {
       active: true,
+      salePrice: { gt: 0 },
       ...(term ? { OR: [
         { name: { contains: term, mode: 'insensitive' } },
         { barcode: { contains: term } },
@@ -135,6 +143,8 @@ export class SalesService {
     const terminalCode = this.terminal(dto.terminalCode);
     const discount = this.money(dto.discountAmount, 'Desconto', true);
     if (discount.gt(0) && !permissions.includes('pos.discount')) throw new ForbiddenException('Sem permissão para conceder desconto.');
+    if (!dto.bathVisitId && !dto.deliveryOrderId && dto.items.length === 0) throw new BadRequestException('Adicione pelo menos um produto.');
+    if (dto.deliveryOrderId && (dto.items.length > 0 || !dto.bathVisitId)) throw new BadRequestException('Para receber uma entrega use somente os itens já separados no pedido, com seu atendimento.');
     if (new Set(dto.items.map((i) => i.productId)).size !== dto.items.length) throw new BadRequestException('Não repita produtos na mesma venda; some as quantidades.');
 
     // Repete a mesma venda, em vez de duplicá-la, caso o PDV reenvie após timeout.
@@ -154,23 +164,53 @@ export class SalesService {
           const lock = await tx.cashSession.updateMany({ where: { id: session.id, status: CashSessionStatus.OPEN }, data: { status: CashSessionStatus.OPEN } });
           if (lock.count !== 1) throw new ConflictException('Caixa fechado durante a venda.');
 
-          const ids = dto.items.map((i) => i.productId);
+          const delivery = dto.deliveryOrderId ? await tx.bathDeliveryOrder.findUnique({where:{id:dto.deliveryOrderId},include:{items:true}}) : null;
+          if(dto.deliveryOrderId && (!delivery || !['OUT_FOR_DELIVERY','DELIVERED'].includes(delivery.status) || delivery.saleId || delivery.visitId!==dto.bathVisitId)) throw new ConflictException('Entrega não enviada, já paga ou incompatível com o atendimento.');
+          const bathVisit = dto.bathVisitId ? await tx.bathVisit.findUnique({
+            where: { id: dto.bathVisitId }, include: { lines: true },
+          }) : null;
+          if (dto.bathVisitId && !bathVisit) throw new NotFoundException('Atendimento não encontrado.');
+          if (bathVisit && (bathVisit.status !== 'READY' || bathVisit.saleId)) {
+            throw new ConflictException('Este atendimento não está pronto para cobrança ou já foi pago.');
+          }
+          if (bathVisit && !bathVisit.lines.length) throw new BadRequestException('Atendimento não possui serviços precificados.');
+          if(bathVisit && !delivery && await tx.bathDeliveryOrder.findUnique({where:{visitId:bathVisit.id}})) throw new ConflictException('Atendimento reservado para entrega externa. Registre o pagamento em Entregas e Recebimentos.');
+          const serviceProducts = new Set(bathVisit?.lines.map(l => l.productId) ?? []);
+          if (bathVisit && dto.items.some(i => serviceProducts.has(i.productId))) {
+            throw new BadRequestException('Um serviço do atendimento foi adicionado duas vezes ao carrinho.');
+          }
+          const checkoutItems = [
+            ...dto.items,
+            ...(delivery?.items.map(i=>({productId:i.productId,quantity:i.quantity.toFixed(3)})) ?? []),
+            ...(bathVisit?.lines.map(line => ({ productId: line.productId, quantity: '1.000' })) ?? []),
+          ];
+          if (new Set(checkoutItems.map(i => i.productId)).size !== checkoutItems.length) {
+            throw new BadRequestException('Produtos ou serviços duplicados no carrinho.');
+          }
+          const ids = checkoutItems.map((i) => i.productId);
           const products = await tx.product.findMany({ where: { id: { in: ids } }, select: {
             id: true, name: true, active: true, unit: true, saleType: true,
-            salePrice: true, controlStock: true, currentStock: true, costPrice: true,
+            salePrice: true, controlStock: true, isService: true, currentStock: true, costPrice: true,
           } });
           const byId = new Map(products.map((p) => [p.id, p]));
 
-          const items = dto.items.map((input) => {
+          const items = checkoutItems.map((input) => {
             const p = byId.get(input.productId);
             if (!p || !p.active) throw new BadRequestException('Produto inexistente ou inativo.');
             const quantity = new D(input.quantity);
             if (!quantity.isFinite() || quantity.lte(0) || quantity.gt(MAX_QUANTITY) || quantity.decimalPlaces() > 3) throw new BadRequestException(`Quantidade inválida para ${p.name}.`);
             if ((p.unit === ProductUnit.UN || p.saleType === ProductSaleType.UNIT) && !quantity.isInteger()) throw new BadRequestException(`O produto ${p.name} exige quantidade inteira.`);
-            if (p.salePrice.lte(0)) throw new BadRequestException(`O produto ${p.name} está sem preço de venda positivo.`);
-            const totalAmount = p.salePrice.times(quantity).toDecimalPlaces(2, ROUND);
+            const serviceLine = bathVisit?.lines.find(line => line.productId === p.id);
+            if (serviceLine && (p.controlStock || p.saleType !== 'UNIT' || p.unit !== 'UN')) {
+              throw new BadRequestException(`Serviço ${p.name} foi configurado como produto de estoque.`);
+            }
+            const deliveryLine = delivery?.items.find(line=>line.productId===p.id);
+            if(deliveryLine && (!p.controlStock || p.isService)) throw new ConflictException('Produto reservado deixou de ser uma mercadoria de estoque.');
+            const price = serviceLine?.unitPrice ?? deliveryLine?.unitPrice ?? p.salePrice;
+            if (price.lte(0)) throw new BadRequestException(`O produto ${p.name} está sem preço de venda positivo.`);
+            const totalAmount = price.times(quantity).toDecimalPlaces(2, ROUND);
             if (totalAmount.lte(0) || totalAmount.gt(MAX_MONEY)) throw new BadRequestException('Valor do item fora dos limites permitidos.');
-            return { product: p, quantity, totalAmount };
+            return { product: p, quantity, totalAmount, unitPrice: price, name: serviceLine?.name ?? p.name };
           });
 
           const subtotal = items.reduce((sum, item) => sum.plus(item.totalAmount), ZERO);
@@ -185,15 +225,26 @@ export class SalesService {
             cashSessionId: session.id, operatorId, subtotal,
             discountAmount: discount, totalAmount: total,
             notes: dto.notes?.trim() || null,
-            items: { create: items.map(({ product: p, quantity, totalAmount }) => ({
-              productId: p.id, productName: p.name, unit: p.unit, quantity,
-              unitPrice: p.salePrice, totalAmount,
+            items: { create: items.map(({ product: p, quantity, totalAmount, unitPrice, name }) => ({
+              productId: p.id, productName: name, unit: p.unit, quantity,
+              unitPrice, totalAmount,
             })) },
             payments: { create: payments },
           }, select: { id: true, number: true } });
 
+          if (delivery) {
+            const changedOrder = await tx.bathDeliveryOrder.updateMany({where:{id:delivery.id,saleId:null},data:{saleId:sale.id}});
+            if(changedOrder.count!==1) throw new ConflictException('Entrega já possui pagamento.');
+          }
+          if (bathVisit) {
+            const changed = await tx.bathVisit.updateMany({ where: { id: bathVisit.id, saleId: null, status: 'READY' }, data: { saleId: sale.id } });
+            if (changed.count !== 1) throw new ConflictException('O atendimento já foi pago por outro caixa.');
+          }
+
           for (const { product: p, quantity } of items) {
             if (!p.controlStock) continue;
+            // Mercadorias da entrega já foram baixadas ao sair com o entregador.
+            if(delivery?.items.some(i=>i.productId===p.id)) continue;
             const after = p.currentStock.minus(quantity);
             if (after.lt(0)) throw new BadRequestException(`Estoque insuficiente para ${p.name}: disponível ${p.currentStock.toFixed(3)} ${p.unit}.`);
             const changed = await tx.product.updateMany({ where: { id: p.id, active: true, controlStock: true, currentStock: { gte: quantity } }, data: { currentStock: { decrement: quantity } } });
@@ -206,6 +257,12 @@ export class SalesService {
             } });
           }
 
+          if(bathVisit && !delivery) {
+            await tx.bathVisit.update({where:{id:bathVisit.id},data:{status:'DELIVERED',deliveredAt:new Date(),bayId:null}});
+          }
+          if(delivery?.status==='DELIVERED' && bathVisit) {
+            await tx.bathVisit.update({where:{id:bathVisit.id},data:{status:'DELIVERED',deliveredAt:delivery.deliveredAt ?? new Date(),bayId:null}});
+          }
           const cashPayments = payments.filter((p) => p.method === SalePaymentMethod.CASH);
           for (const p of cashPayments) {
             await tx.cashMovement.create({ data: {
@@ -218,7 +275,7 @@ export class SalesService {
           await tx.auditLog.create({ data: {
             userId: operatorId, action: 'POS_SALE_COMPLETED',
             entity: 'Sale', entityId: sale.id, ipAddress,
-            description: `Venda #${sale.number} no ${terminalCode}: R$ ${total.toFixed(2)}; ${items.length} produto(s).`,
+            description: `Venda #${sale.number} no ${terminalCode}: R$ ${total.toFixed(2)}; ${items.length} item(ns).${bathVisit ? ' Banho e tosa incluído.' : ''}${delivery ? ' Pagamento de entrega externa.' : ''}`,
           } });
           const saved = await tx.sale.findUniqueOrThrow({ where: { id: sale.id }, select: SALE_SELECT });
           return this.serialize(saved);

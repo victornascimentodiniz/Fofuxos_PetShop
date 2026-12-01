@@ -78,6 +78,10 @@ export class ProductDto {
   controlStock?: boolean;
 
   @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isService?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @Matches(/^\d{1,11}(\.\d{1,3})?$/, {
     message: 'Estoque mínimo inválido.',

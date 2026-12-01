@@ -1,0 +1,89 @@
+/* Fofuxos Gestao 20.10 — design por tela, sem mudar regras ou dados. */
+.fofuxos-workspace{--fx-surface:#fff;--fx-ink:#293448;--fx-line:#e3e9f0;--fx-muted:#63728a;--fx-soft:#f8fafc;--fx-shadow:0 10px 30px #1829430d}
+.fx-dashboard{--fx-accent:#aa467e;--fx-tint:#f9e9f2}
+.fx-products,.fx-catalog{--fx-accent:#ab4881;--fx-tint:#f9eaf3}
+.fx-attendance{--fx-accent:#7e61b3;--fx-tint:#f0ecfa}
+.fx-customers{--fx-accent:#b5547e;--fx-tint:#faeaf2}
+.fx-suppliers{--fx-accent:#5479b3;--fx-tint:#edf2fc}
+.fx-stock{--fx-accent:#228e80;--fx-tint:#e9f7f1}
+.fx-purchases{--fx-accent:#bb8135;--fx-tint:#fff4e5}
+.fx-finance,.fx-cash{--fx-accent:#208f80;--fx-tint:#e5f7f1}
+.fx-sales{--fx-accent:#487cb6;--fx-tint:#eaf1fc}
+.fx-reports{--fx-accent:#7668b4;--fx-tint:#f0edfa}
+.fx-users,.fx-profiles,.fx-settings{--fx-accent:#667993;--fx-tint:#edf2f7}
+.fx-placeholder{--fx-accent:#7668b4;--fx-tint:#f0edfa}
+.fofuxos-workspace :is(.fx-dashboard,.fx-products,.fx-catalog,.fx-attendance,.fx-customers,.fx-suppliers,.fx-stock,.fx-purchases,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-users,.fx-profiles,.fx-settings,.fx-placeholder){min-width:0;color:var(--fx-ink)}
+/* Individual page titles, grouped by their actual markup rather than guessing classes. */
+.fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-settings)>header,
+.fofuxos-workspace :is(.fx-users,.fx-profiles,.fx-placeholder)>div:first-child,
+.fofuxos-workspace :is(.fx-products,.fx-catalog)>.catalog-header,
+.fofuxos-workspace .fx-suppliers>.supplier-page-header,
+.fofuxos-workspace .fx-stock>.stock-heading,
+.fofuxos-workspace .fx-purchases>.purchase-head{
+ position:relative;padding:23px 25px;border:1px solid var(--fx-line);border-radius:19px;
+ background:linear-gradient(115deg,var(--fx-surface) 44%,var(--fx-tint));box-shadow:var(--fx-shadow);overflow:hidden;
+}
+.fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-settings)>header::before,
+.fofuxos-workspace :is(.fx-users,.fx-profiles,.fx-placeholder)>div:first-child::before,
+.fofuxos-workspace :is(.fx-products,.fx-catalog)>.catalog-header::before,
+.fofuxos-workspace .fx-suppliers>.supplier-page-header::before,
+.fofuxos-workspace .fx-stock>.stock-heading::before,
+.fofuxos-workspace .fx-purchases>.purchase-head::before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:4px;border-radius:0 7px 7px 0;background:var(--fx-accent);pointer-events:none}
+.fofuxos-workspace :is(.fx-dashboard,.fx-products,.fx-catalog,.fx-attendance,.fx-customers,.fx-suppliers,.fx-stock,.fx-purchases,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-users,.fx-profiles,.fx-settings,.fx-placeholder) h1{font-size:clamp(1.5rem,2.3vw,2.05rem);font-weight:780;line-height:1.2;letter-spacing:-.035em;color:var(--fx-ink)}
+.fofuxos-workspace :is(.fx-products,.fx-catalog,.fx-suppliers,.fx-stock,.fx-purchases) :is(.catalog-breadcrumb,.supplier-breadcrumb,.stock-eyebrow,.purchase-kicker){color:var(--fx-accent);font-weight:750;letter-spacing:.06em}
+/* Dashboard: distinct indicators with semantically useful colors. */
+.fofuxos-workspace .fx-dashboard>section:first-of-type>article{position:relative;overflow:hidden;border-radius:17px;border-color:var(--fx-line);box-shadow:var(--fx-shadow)}
+.fofuxos-workspace .fx-dashboard>section:first-of-type>article::before{content:"";position:absolute;top:0;left:17px;right:17px;height:3px;background:#ac467d}
+.fofuxos-workspace .fx-dashboard>section:first-of-type>article:nth-child(2)::before{background:#269283}
+.fofuxos-workspace .fx-dashboard>section:first-of-type>article:nth-child(3)::before{background:#727bc3}
+.fofuxos-workspace .fx-dashboard>section:first-of-type>article:nth-child(4)::before{background:#bb8d3b}
+/* Summary panels in users, roles and reports. */
+.fofuxos-workspace :is(.fx-users,.fx-profiles)>.grid>div,.fofuxos-workspace .fx-reports>section.grid>div{position:relative;overflow:hidden;border:1px solid var(--fx-line);border-radius:17px;box-shadow:var(--fx-shadow)}
+.fofuxos-workspace :is(.fx-users,.fx-profiles)>.grid>div::before,.fofuxos-workspace .fx-reports>section.grid>div::before{content:"";position:absolute;right:-28px;top:-30px;width:105px;height:105px;border-radius:50%;background:#ac467d12;pointer-events:none}
+.fofuxos-workspace :is(.fx-users,.fx-profiles)>.grid>div:nth-child(2)::before{background:#26928315}
+.fofuxos-workspace :is(.fx-users,.fx-profiles)>.grid>div:nth-child(3)::before{background:#bc8c3615}
+/* Cards native to each screen, retaining their original spacing and behaviors. */
+.fofuxos-workspace :is(.fx-products,.fx-catalog) :is(.catalog-card,.catalog-panel,.catalog-stat,.product-card,.product-panel,.product-stat),
+.fofuxos-workspace .fx-stock :is(.stock-stat,.stock-panel),
+.fofuxos-workspace .fx-suppliers :is(.supplier-card,.supplier-summary,.supplier-panel),
+.fofuxos-workspace .fx-purchases .purchase-card,
+.fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-cash,.fx-sales,.fx-reports,.fx-users,.fx-profiles,.fx-settings) :is(article,section,div)[class~="bg-white"][class*="rounded-2xl"]{border-color:var(--fx-line);box-shadow:var(--fx-shadow);border-radius:17px}
+.fofuxos-workspace .fx-stock .stock-stat{position:relative;padding:20px}
+.fofuxos-workspace .fx-stock .stock-stat::before{content:"";height:3px;position:absolute;inset:0 14px auto;background:var(--fx-accent);border-radius:0 0 5px 5px}
+.fofuxos-workspace .fx-stock .stock-stat:nth-child(2)::before{background:#5479b3}
+.fofuxos-workspace .fx-stock .stock-stat:nth-child(3)::before{background:#bb5e68}
+.fofuxos-workspace .fx-stock .stock-stat:nth-child(4)::before{background:#bb8d3b}
+.fofuxos-workspace .fx-stock .stock-stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.fofuxos-workspace .fx-suppliers .supplier-summary{background:linear-gradient(110deg,var(--fx-surface) 52%,var(--fx-tint));border-left:4px solid var(--fx-accent)}
+.fofuxos-workspace .fx-purchases .purchase-list-head{background:linear-gradient(110deg,var(--fx-surface) 55%,var(--fx-tint));border-bottom:1px solid var(--fx-line)}
+.fofuxos-workspace .fx-settings>section:first-of-type{border-top:3px solid #ac467d}
+.fofuxos-workspace .fx-settings>section:nth-of-type(2){border-top:3px solid #746aba}
+/* Tables: no low-contrast white-hover problem. */
+.fofuxos-workspace table{font-variant-numeric:tabular-nums}
+.fofuxos-workspace table thead{background:var(--fx-soft)}
+.fofuxos-workspace table th{font-size:.73rem;font-weight:750;letter-spacing:.025em;color:var(--fx-muted)}
+.fofuxos-workspace table tbody tr{transition:background-color .16s ease}
+.fofuxos-workspace table tbody tr:hover{background:var(--fx-tint,#f1f5f9);color:var(--fx-ink)}
+.fofuxos-workspace button:focus-visible,.fofuxos-workspace a:focus-visible{outline:2px solid #ac467d;outline-offset:3px}
+.fofuxos-workspace button:disabled{cursor:not-allowed}
+.fofuxos-workspace [role="dialog"]{box-shadow:0 25px 70px #111c3040;border:1px solid var(--fx-line)}
+/* Login and password screens: consistent with brand without changing authentication. */
+.fx-login section:first-of-type{background:radial-gradient(circle at 17% 16%,#713b6b80,transparent 45%),radial-gradient(circle at 87% 85%,#296d7655,transparent 40%),#20252b}
+.fx-login form,.fx-password form{border-radius:22px;box-shadow:0 20px 50px #18283b16}
+.fx-password{background:radial-gradient(ellipse 60% 36% at 50% 0%,#ad467916,transparent 85%)}
+/* Consistent dark mode; text stays visible on row hover. */
+html.dark .fofuxos-workspace{--fx-surface:#1b2736;--fx-ink:#eef4fa;--fx-line:#35475c;--fx-soft:#172332;--fx-muted:#b2bfd2;--fx-shadow:0 10px 32px #04091250}
+html.dark .fofuxos-workspace :is(.fx-dashboard,.fx-products,.fx-catalog,.fx-attendance,.fx-customers,.fx-suppliers,.fx-stock,.fx-purchases,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-users,.fx-profiles,.fx-settings,.fx-placeholder){--fx-tint:#293d51}
+html.dark .fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-settings)>header,
+html.dark .fofuxos-workspace :is(.fx-users,.fx-profiles,.fx-placeholder)>div:first-child,
+html.dark .fofuxos-workspace :is(.fx-products,.fx-catalog)>.catalog-header,
+html.dark .fofuxos-workspace .fx-suppliers>.supplier-page-header,
+html.dark .fofuxos-workspace .fx-stock>.stock-heading,
+html.dark .fofuxos-workspace .fx-purchases>.purchase-head{background:linear-gradient(112deg,#1b2736 43%,#253448);border-color:var(--fx-line)}
+html.dark .fofuxos-workspace :is(.fx-dashboard,.fx-products,.fx-catalog,.fx-attendance,.fx-customers,.fx-suppliers,.fx-stock,.fx-purchases,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-users,.fx-profiles,.fx-settings,.fx-placeholder) h1{color:#eef4fa!important}
+html.dark .fofuxos-workspace table tbody tr:hover{background:#293d51!important;color:#eef4fa!important}
+html.dark .fofuxos-workspace :is(input,select,textarea){color:#eef4fa;background:#172638;border-color:#42546a}
+html.dark .fofuxos-workspace :is(input,textarea)::placeholder{color:#a8b9ca}
+@media(max-width:768px){.fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-settings)>header,.fofuxos-workspace :is(.fx-users,.fx-profiles,.fx-placeholder)>div:first-child,.fofuxos-workspace .fx-stock>.stock-heading,.fofuxos-workspace .fx-purchases>.purchase-head{padding:17px}.fofuxos-workspace :is(.fx-users,.fx-profiles){padding:0}}
+@media(prefers-reduced-motion:reduce){.fofuxos-workspace *{scroll-behavior:auto!important}}
+@media print{.fofuxos-workspace :is(.fx-dashboard,.fx-attendance,.fx-customers,.fx-finance,.fx-cash,.fx-sales,.fx-reports,.fx-settings)>header{background:white;box-shadow:none}}

@@ -60,6 +60,9 @@ import { PosModule } from './pos/pos.module';
 import { AttendanceGroupsModule } from './attendance-groups/attendance-groups.module';
 import { CustomersModule } from './customers/customers.module';
 import { StoreSettingsModule } from './store-settings/store-settings.module';
+import { FinanceModule } from './finance/finance.module';
+import { AuditModule } from './audit/audit.module';
+import { BathModule } from './bath/bath.module';
 
 // ============================================
 // MODULO PRINCIPAL
@@ -103,6 +106,9 @@ import { StoreSettingsModule } from './store-settings/store-settings.module';
     AttendanceGroupsModule,
     CustomersModule,
     StoreSettingsModule,
+    FinanceModule,
+    AuditModule,
+    BathModule,
   ],
 
   controllers: [

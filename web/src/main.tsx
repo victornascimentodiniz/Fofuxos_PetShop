@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './styles/fofuxos-dark.css'
+import './styles/fofuxos-polish.css'
+import './styles/fofuxos-design-system.css'
 
 // Restaura a preferência antes da montagem do React.
 try {

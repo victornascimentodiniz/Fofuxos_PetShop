@@ -121,7 +121,7 @@ export default function Stock() {
   }
   function closeAfterSave() { setSelected(null); setOperation(null); setConversion(null) }
   const tabs = [ { key: 'balances' as const, text: 'Posição atual', icon: Package, enabled: canView }, { key: 'movements' as const, text: 'Movimentações', icon: History, enabled: canHistory }, { key: 'fractionations' as const, text: 'Fracionamentos', icon: PackageOpen, enabled: canHistory } ]
-  if (!canView && !canHistory) return <div className="stock-page"><div className="stock-alert stock-alert-error">Você não tem permissão para consultar o estoque.</div></div>
+  if (!canView && !canHistory) return <div className="stock-page fx-stock"><div className="stock-alert stock-alert-error">Você não tem permissão para consultar o estoque.</div></div>
   return (
     <div className="stock-page">
       <header className="stock-heading"><div><span className="stock-eyebrow">Gerenciamento / Estoque</span><h1>Controle de estoque</h1><p>Gerencie saldos e acompanhe todas as movimentações.</p></div><button type="button" className="stock-btn stock-btn-outline" onClick={refresh}><RefreshCw size={17}/> Atualizar</button></header>

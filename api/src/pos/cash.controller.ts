@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
@@ -39,6 +39,18 @@ export class CashController {
   @RequirePermissions('pos.access', 'pos.close')
   close(@Body() dto: CloseCashDto, @Req() request: AuthenticatedRequest) {
     return this.cash.close(dto, request.user.id, request.ip);
+  }
+
+  @Get('current-report')
+  @RequirePermissions('pos.access')
+  currentReport(@Query('terminalCode') terminalCode: string, @Query('page') page?: string) {
+    return this.cash.currentReport(terminalCode, page);
+  }
+
+  @Get('closed-report/:id')
+  @RequirePermissions('pos.access', 'pos.close')
+  closedReport(@Query('terminalCode') terminalCode: string, @Param('id') id: string, @Query('page') page?: string) {
+    return this.cash.closedReport(terminalCode, id, page);
   }
 
   @Get('history')

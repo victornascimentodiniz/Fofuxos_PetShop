@@ -47,6 +47,7 @@ export interface Product {
   markup?: string | null
 
   controlStock: boolean
+  isService: boolean
 
   currentStock: string
   minStock: string
@@ -80,6 +81,7 @@ export interface ProductInput {
   salePrice?: string
 
   controlStock?: boolean
+  isService?: boolean
   minStock?: string
   maxStock?: string | null
 

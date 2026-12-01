@@ -30,7 +30,7 @@ export default function AdminLayout() {
           onMenuClick={() => setMobileOpen(true)}
         />
 
-        <main className="mx-auto max-w-[1920px] p-4 md:p-7">
+        <main className="fofuxos-workspace mx-auto max-w-[1920px] p-4 md:p-7">
           <Outlet />
         </main>
 

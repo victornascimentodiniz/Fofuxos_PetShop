@@ -311,7 +311,7 @@ function CatalogContent({
   // ==========================================
 
   return (
-    <div className="catalog-page">
+    <div className="catalog-page fx-catalog">
 
       {/* CABECALHO */}
 

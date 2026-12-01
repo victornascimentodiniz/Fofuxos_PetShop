@@ -29,7 +29,7 @@ export default function Dashboard() {
   }, [start,end,revision])
   const plot = (data?.daily ?? []).map((d) => ({ ...d, receitas: Number(d.total), label: d.day.slice(8,10)+'/'+d.day.slice(5,7) }))
   const payments = (data?.payments ?? []).filter((p) => Number(p.amount) > 0)
-  return <div className="space-y-6">
+  return <div className="space-y-6 fx-dashboard">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm font-medium text-[#AD4679]">Painel administrativo</p><h1 className="text-3xl font-bold text-gray-900">Visão geral</h1><p className="mt-1 text-sm text-gray-500">Dados reais das vendas e do caixa, atualizados pelo servidor.</p></div>
       <div className="flex flex-wrap items-end gap-2">

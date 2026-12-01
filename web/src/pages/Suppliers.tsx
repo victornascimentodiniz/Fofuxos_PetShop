@@ -89,7 +89,7 @@ export default function Suppliers() {
   }
 
   return (
-    <div className="supplier-page">
+    <div className="supplier-page fx-suppliers">
       <header className="supplier-page-header">
         <div><span className="supplier-breadcrumb">Cadastros / Fornecedores</span><h1>Fornecedores</h1><p>Cadastre, consulte e mantenha os parceiros comerciais do pet shop.</p></div>
         <div className="supplier-toolbar"><button type="button" className="supplier-btn supplier-btn-secondary" onClick={refresh} disabled={loading}><RefreshCw size={17} className={loading ? 'supplier-spin' : ''}/> Atualizar</button>{canCreate && <button type="button" className="supplier-btn supplier-btn-primary" onClick={openCreate}><Plus size={18}/> Novo fornecedor</button>}</div>

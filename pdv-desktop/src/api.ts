@@ -4,6 +4,24 @@ export type Operator = { id: string; name: string; permissions: string[]; mustCh
 export type Product = { id: string; code: number; barcode: string | null; name: string; unit: string; saleType: 'UNIT' | 'WEIGHT'; salePrice: string; currentStock: string; controlStock: boolean }
 export type Cash = { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; openedById: string; openedBy?: { id: string; name: string }; openingAmount: string; summary?: { expectedCash: string; sales: number; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string } }
 export type Sale = { id: string; number: number; totalAmount: string; createdAt: string; items: { productName: string; quantity: string }[]; payments: { method: string; amount: string }[] }
+export type CashReport = {
+  session: { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; openedAt: string; closedAt: string | null; openedBy: { name: string }; closedBy: { name: string } | null; openingAmount: string; closingDeclaredAmount: string | null };
+  summary: { expectedCash: string; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string; openingAmount: string; sales: number };
+  totalSalesAmount: string;
+  salesCount: number;
+  paymentsByMethod: { method: string; amount: string }[];
+  sales: {
+    id: string; number: number; createdAt: string; channel: 'COUNTER' | 'BATH_COUNTER' | 'DELIVERY';
+    subtotal: string; discountAmount: string; totalAmount: string; notes: string | null;
+    operator: { name: string };
+    bathVisit: { pet: { name: string; customer: { name: string } }; deliveryOrder: { id: string; driverName: string; status: string } | null } | null;
+    items: { id: string; productName: string; unit: string; quantity: string; unitPrice: string; totalAmount: string }[];
+    payments: { method: string; amount: string; receivedAmount: string | null; changeAmount: string; reference: string | null }[];
+  }[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  movements: { id: string; createdAt: string; type: string; amount: string; reason: string; notes: string | null; user: { name: string }; saleId: string | null }[];
+  movementsCount: number;
+}
 export type PageData<T> = { data: T[]; pagination: { page: number; total: number; totalPages: number } }
 
 declare global {

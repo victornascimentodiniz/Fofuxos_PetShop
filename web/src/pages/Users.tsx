@@ -271,7 +271,7 @@ export default function Users() {
     'rounded-xl bg-[#AD4679] px-4 py-3 text-sm font-semibold text-white hover:bg-[#913960] disabled:opacity-50'
 
   return (
-    <div className="space-y-6 p-4 md:p-7">
+    <div className="space-y-6 p-4 md:p-7 fx-users">
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>

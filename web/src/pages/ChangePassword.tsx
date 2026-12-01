@@ -132,7 +132,7 @@ export default function ChangePassword() {
   `
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-brand-background p-5">
+    <main className="flex min-h-dvh items-center justify-center bg-brand-background p-5 fx-password">
 
       <form
         onSubmit={handleSubmit}

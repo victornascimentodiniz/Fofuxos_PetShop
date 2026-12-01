@@ -406,7 +406,7 @@ export default function Products() {
   ]
 
   return (
-    <div className="catalog-page products-page">
+    <div className="catalog-page products-page fx-products">
 
       {/* CABECALHO */}
 
@@ -788,7 +788,7 @@ export default function Products() {
 
                     <td>
                       <strong className="product-price">
-                        {money(product.salePrice)}
+                        {product.isService ? <span title="Configure os preços na Montagem de serviços" style={{ color: '#ad4679' }}>Por porte / espécie</span> : money(product.salePrice)}
                       </strong>
                     </td>
 

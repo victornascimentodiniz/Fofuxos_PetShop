@@ -30,7 +30,7 @@ export default function SalesManagement() {
     return ()=>{active=false}
   },[start,end,terminal,status,page,revision])
   async function openSale(id:string){setError('');try{setSelected(await reportsService.sale(id))}catch(e){setError(getApiError(e))}}
-  return <div className="space-y-6">
+  return <div className="space-y-6 fx-sales">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium text-[#AD4679]">PDV / Histórico</p><h1 className="text-3xl font-bold">Vendas realizadas</h1><p className="text-sm text-gray-500">Todas as vendas registradas no aplicativo Windows.</p></div><button onClick={()=>{setRevision(v=>v+1);if(selected)void openSale(selected.id)}} className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm"><RefreshCw size={16}/>Atualizar</button></header>
     {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {selected?<div className="space-y-5"><button onClick={()=>setSelected(null)} className="flex gap-2 text-sm text-[#AD4679]"><ArrowLeft size={16}/>Voltar às vendas</button>

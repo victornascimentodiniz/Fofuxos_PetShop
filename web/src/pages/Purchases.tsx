@@ -119,7 +119,7 @@ export default function Purchases() {
     setNotice('Produto cadastrado e adicionado à compra. Ele entrará no estoque somente após confirmar o recebimento.')
   }
 
-  return <div className="purchase-page">
+  return <div className="purchase-page fx-purchases">
     <div className="purchase-head"><div><span className="purchase-kicker">ESTOQUE E COMPRAS / RECEBIMENTO</span><h1>Compras e mercadorias</h1><p>Registre compras e confira o recebimento. Sem emissão ou escrituração fiscal.</p></div><div className="purchase-actions"><button onClick={refresh} className="purchase-ghost"><RefreshCcw size={16}/> Atualizar</button>{canCreate&&<button className="purchase-primary" onClick={()=>void openCreate()}><Plus size={16}/> Nova compra</button>}</div></div>
     {notice&&<div role="status" className="purchase-success">{notice}<button onClick={()=>setNotice('')} aria-label="Fechar aviso"><X size={16}/></button></div>}
     {error&&<div role="alert" className="purchase-error">{error}<button onClick={()=>setError('')} aria-label="Fechar erro"><X size={16}/></button></div>}

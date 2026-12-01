@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 import { AttendanceGroupsService } from './attendance-groups.service';
 import { SaveAttendanceGroupDto } from './dto/attendance-group.dto';
+import type { AuthenticatedRequest } from '../auth/auth.types';
 
 @Controller('attendance-groups')
 @UseGuards(AuthGuard, PermissionsGuard)
@@ -20,11 +21,11 @@ export class AttendanceGroupsController {
 
   @Post()
   @RequirePermissions('products.create')
-  create(@Body() dto: SaveAttendanceGroupDto) { return this.groups.create(dto); }
+  create(@Body() dto: SaveAttendanceGroupDto, @Req() req: AuthenticatedRequest) { return this.groups.create(dto, req.user.id, req.ip); }
 
   @Patch(':id')
   @RequirePermissions('products.update')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveAttendanceGroupDto) { return this.groups.update(id, dto); }
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveAttendanceGroupDto, @Req() req: AuthenticatedRequest) { return this.groups.update(id, dto, req.user.id, req.ip); }
 }
 
 @Controller('pos/attendance-groups')

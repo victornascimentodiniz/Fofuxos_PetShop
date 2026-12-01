@@ -35,7 +35,7 @@ export default function CashManagement() {
     try { setDetail(await reportsService.session(id)) } catch(e) { setError(getApiError(e)) }
     finally { setDetailLoading(false) }
   }
-  return <div className="space-y-6">
+  return <div className="space-y-6 fx-cash">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium text-[#AD4679]">Financeiro / PDV</p><h1 className="text-3xl font-bold">Controle de caixas</h1><p className="text-sm text-gray-500">Sessões e conferências registradas nos terminais do PDV.</p></div><button className="flex gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm" onClick={()=>{setRevision(v=>v+1);if(detail)void openDetail(detail.id)}}><RefreshCw size={16}/>Atualizar</button></header>
     {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     {detail ? <div className="space-y-5">

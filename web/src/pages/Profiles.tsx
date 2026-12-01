@@ -287,7 +287,7 @@ export default function Profiles() {
     )
 
   return (
-    <div className="space-y-6 p-4 md:p-7">
+    <div className="space-y-6 p-4 md:p-7 fx-profiles">
 
       <div className="flex flex-wrap items-center justify-between gap-4">
 

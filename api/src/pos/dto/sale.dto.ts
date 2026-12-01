@@ -42,6 +42,14 @@ export class SalePaymentDto {
 }
 
 export class CreateSaleDto {
+  @IsOptional()
+  @IsUUID()
+  deliveryOrderId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  bathVisitId?: string;
+
   @IsUUID()
   clientRequestId!: string;
 
@@ -50,7 +58,7 @@ export class CreateSaleDto {
   terminalCode!: string;
 
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(0)
   @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => SaleItemDto)

@@ -63,14 +63,18 @@ export class AttendanceGroupsService {
     return { name, ids };
   }
 
-  async create(dto: SaveAttendanceGroupDto) {
+  async create(dto: SaveAttendanceGroupDto, userId: string, ipAddress?: string) {
     const { name, ids } = await this.validate(dto);
     try {
-      const group = await this.prisma.attendanceGroup.create({
+      const group = await this.prisma.$transaction(async tx => {
+        const result = await tx.attendanceGroup.create({
         data: { name, icon: dto.icon ?? 'package', color: dto.color ?? '#AD4679', sortOrder: dto.sortOrder ?? 0,
           active: dto.active ?? true,
           items: { create: ids.map((productId, sortOrder) => ({ productId, sortOrder })) },
         }, include: groupInclude,
+      });
+        await tx.auditLog.create({data:{userId,ipAddress,action:'ATTENDANCE_GROUP_CREATE',entity:'AttendanceGroup',entityId:result.id,description:`Grupo ${result.name} criado com ${ids.length} produto(s).`}});
+        return result;
       });
       return this.serialize(group);
     } catch (e) {
@@ -79,7 +83,7 @@ export class AttendanceGroupsService {
     }
   }
 
-  async update(id: string, dto: SaveAttendanceGroupDto) {
+  async update(id: string, dto: SaveAttendanceGroupDto, userId: string, ipAddress?: string) {
     const { name, ids } = await this.validate(dto);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -92,6 +96,7 @@ export class AttendanceGroupsService {
             items: { create: ids.map((productId, sortOrder) => ({ productId, sortOrder })) },
           }, include: groupInclude,
         });
+        await tx.auditLog.create({data:{userId,ipAddress,action:'ATTENDANCE_GROUP_UPDATE',entity:'AttendanceGroup',entityId:id,description:`Grupo ${group.name} atualizado com ${ids.length} produto(s).`}});
         return this.serialize(group);
       });
     } catch (e) {

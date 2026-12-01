@@ -33,6 +33,9 @@ import CashManagement from '../pages/CashManagement'
 import SalesManagement from '../pages/SalesManagement'
 import FinancialReports from '../pages/FinancialReports'
 import Purchases from '../pages/Purchases'
+import Finance from '../pages/Finance'
+import Audit from '../pages/Audit'
+import BathServices from '../pages/BathServices'
 
 // ============================================
 // LAYOUT E PROTECAO
@@ -180,6 +183,8 @@ export default function AppRoutes() {
     '/vendas',
     '/relatorios',
     '/compras',
+    '/financeiro',
+    '/auditoria',
   ]
 
   // Modulos ainda em desenvolvimento
@@ -244,6 +249,10 @@ export default function AppRoutes() {
               index
               element={<HomePage />}
             />
+
+            <Route element={<ProtectedRoute permission="audit.view" />}>
+              <Route path="auditoria" element={<Audit />} />
+            </Route>
 
             {/* ================================
                 USUARIOS
@@ -382,6 +391,11 @@ export default function AppRoutes() {
               <Route path="compras" element={<Purchases />} />
             </Route>
 
+            {/* FINANCEIRO GERENCIAL */}
+            <Route element={<ProtectedRoute permission="finance.view" />}>
+              <Route path="financeiro" element={<Finance />} />
+            </Route>
+
             {/* CONTROLE GERENCIAL DO PDV */}
             <Route element={<ProtectedRoute permission="sales.view" />}>
               <Route path="controle-caixas" element={<CashManagement />} />
@@ -389,11 +403,15 @@ export default function AppRoutes() {
               <Route path="relatorios" element={<FinancialReports />} />
             </Route>
 
+            <Route element={<ProtectedRoute permission="services.view" />}>
+              <Route path="servicos" element={<BathServices />} />
+            </Route>
+
             {/* ================================
                 MODULOS EM DESENVOLVIMENTO
                 ================================ */}
 
-            {modules.map((item) => (
+            {modules.filter(item => item.path !== '/servicos').map((item) => (
               <Route
                 key={item.path}
                 element={

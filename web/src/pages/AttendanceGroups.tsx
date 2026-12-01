@@ -67,7 +67,7 @@ export default function AttendanceGroups() {
       setEditing(null);await load()
     }catch(e){setError(message(e))}finally{setSaving(false)}
   }
-  return <div className="space-y-6">
+  return <div className="space-y-6 fx-attendance">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-medium text-[#AD4679]">Cadastros / PDV</p><h1 className="text-3xl font-bold">Grupos de atendimento</h1><p className="mt-1 text-sm text-gray-500">Organize atalhos de produtos para a tela de vendas, independentemente das categorias de estoque.</p></div>
       <div className="flex gap-2"><button onClick={()=>void load()} className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm"><RefreshCw size={17}/>Atualizar</button><button onClick={()=>start()} className="flex items-center gap-2 rounded-xl bg-[#AD4679] px-4 py-3 text-sm font-semibold text-white"><Plus size={17}/>Novo grupo</button></div>

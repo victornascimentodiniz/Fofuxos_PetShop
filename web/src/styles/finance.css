@@ -1,0 +1,22 @@
+.finance .finance-card { border:1px solid #e2e8f0; border-radius:16px; padding:18px; background:#fff; color:#1f2937 }
+.finance .finance-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid #cbd5e1; border-radius:11px; padding:9px 14px; font-size:14px; background:#fff; color:#334155 }
+.finance .finance-btn:disabled,.finance .finance-action:disabled {opacity:.5;cursor:not-allowed}
+.finance .finance-primary {background:#ad4679; color:white; border-color:#ad4679}
+.finance .finance-label {display:flex; flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:155px;color:#475569}
+.finance .finance-input {width:100%;min-height:41px;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;color:#111827;background:white;outline:none}
+.finance .finance-input:focus {border-color:#ad4679;box-shadow:0 0 0 2px #ad467920}
+.finance table th,.finance table td {padding:13px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.finance table th {font-weight:600;color:#64748b}
+.finance .finance-action {padding:5px 10px;border-radius:8px;border:1px solid #ad4679;color:#ad4679;font-size:12px}
+.finance .finance-alert {padding:12px;border-radius:10px;background:#fef2f2;color:#b91c1c}
+.finance .finance-notice {padding:12px;border-radius:10px;background:#f0fdf4;color:#166534}
+.finance .finance-overlay {position:fixed;inset:0;z-index:60;background:#020617a8;display:flex;justify-content:center;align-items:center;padding:15px}
+.finance .finance-modal {width:100%;max-width:660px;max-height:93vh;overflow-y:auto;background:white;color:#1f2937;border-radius:16px;padding:23px;box-shadow:0 20px 55px #0004}
+html.dark .finance .finance-card, html.dark .finance .finance-modal {background:#1c2939;color:#eff6ff;border-color:#405065}
+html.dark .finance .finance-input,html.dark .finance .finance-btn:not(.finance-primary) {background:#233346;color:#f1f5f9;border-color:#4a5970}
+html.dark .finance .finance-label,html.dark .finance table th {color:#cad5e4}
+html.dark .finance table td,html.dark .finance table th {border-color:#425166}
+html.dark .finance .finance-action {color:#f2b6d5}
+html.dark .finance .finance-primary {background:#ad4679;color:#fff;border-color:#ad4679}
+html.dark .finance .finance-alert {background:#492a35;color:#fecaca}
+html.dark .finance .finance-notice {background:#1c453b;color:#bbf7d0}

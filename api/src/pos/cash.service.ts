@@ -223,6 +223,86 @@ export class CashService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
+  // Consolidado de um turno específico. Os totais agregam TODAS as vendas,
+  // independentemente da paginação exibida na interface.
+  private async detailedReport(session: Session, page: number) {
+    const limit = 25;
+    const where: Prisma.SaleWhereInput = { cashSessionId: session.id, status: 'COMPLETED' };
+    const [totals, payments, sales, count, movements, movementCount] = await Promise.all([
+      this.prisma.sale.aggregate({ where, _sum: { totalAmount: true }, _count: { _all: true } }),
+      this.prisma.salePayment.groupBy({
+        by: ['method'],
+        where: { sale: { cashSessionId: session.id, status: 'COMPLETED' } },
+        _sum: { amount: true },
+      }),
+      this.prisma.sale.findMany({
+        where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
+        select: {
+          id: true, number: true, createdAt: true, status: true, subtotal: true,
+          discountAmount: true, totalAmount: true, notes: true,
+          operator: { select: { name: true } },
+          bathVisit: { select: {
+            pet: { select: { name: true, customer: { select: { name: true } } } },
+            deliveryOrder: { select: { id: true, status: true, driverName: true } },
+          } },
+          items: { select: { id: true, productName: true, quantity: true, unit: true, unitPrice: true, totalAmount: true } },
+          payments: { select: { method: true, amount: true, receivedAmount: true, changeAmount: true, reference: true } },
+        },
+      }),
+      this.prisma.sale.count({ where }),
+      this.prisma.cashMovement.findMany({
+        where: { cashSessionId: session.id }, orderBy: { createdAt: 'desc' }, take: 100,
+        select: { id: true, createdAt: true, type: true, amount: true, reason: true,
+          notes: true, user: { select: { name: true } }, saleId: true },
+      }),
+      this.prisma.cashMovement.count({ where: { cashSessionId: session.id } }),
+    ]);
+    const summary = await this.prisma.$transaction(async tx => this.summary(tx, session));
+    return {
+      session: this.serialize(session), summary,
+      totalSalesAmount: (totals._sum.totalAmount ?? new Prisma.Decimal(0)).toFixed(2),
+      salesCount: totals._count._all,
+      paymentsByMethod: payments.map(p => ({ method: p.method, amount: (p._sum.amount ?? new Prisma.Decimal(0)).toFixed(2) })),
+      sales: sales.map(s => ({
+        ...s,
+        channel: s.bathVisit?.deliveryOrder ? 'DELIVERY' : s.bathVisit ? 'BATH_COUNTER' : 'COUNTER',
+        subtotal: s.subtotal.toFixed(2), discountAmount: s.discountAmount.toFixed(2),
+        totalAmount: s.totalAmount.toFixed(2),
+        items: s.items.map(i => ({ ...i, quantity: i.quantity.toFixed(3), unitPrice: i.unitPrice.toFixed(2), totalAmount: i.totalAmount.toFixed(2) })),
+        payments: s.payments.map(p => ({ ...p, amount: p.amount.toFixed(2),
+          receivedAmount: p.receivedAmount?.toFixed(2) ?? null, changeAmount: p.changeAmount.toFixed(2) })),
+      })),
+      pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) },
+      movements: movements.map(m => ({ ...m, amount: m.amount.toFixed(2) })),
+      movementsCount: movementCount,
+    };
+  }
+
+  async currentReport(rawTerminal: string, rawPage?: string) {
+    const terminalCode = this.terminal(rawTerminal);
+    const page = this.reportPage(rawPage);
+    const session = await this.prisma.cashSession.findFirst({ where: { terminalCode, status: 'OPEN' }, select: SESSION_SELECT });
+    if (!session) return null;
+    return this.detailedReport(session, page);
+  }
+
+  async closedReport(rawTerminal: string, id: string, rawPage?: string) {
+    const terminalCode = this.terminal(rawTerminal);
+    const page = this.reportPage(rawPage);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new BadRequestException('Caixa inválido.');
+    const session = await this.prisma.cashSession.findFirst({
+      where: { id, terminalCode, status: 'CLOSED' }, select: SESSION_SELECT,
+    });
+    if (!session) throw new NotFoundException('Caixa encerrado não encontrado neste terminal.');
+    return this.detailedReport(session, page);
+  }
+
+  private reportPage(raw?: string) {
+    const page = raw === undefined ? 1 : Number(raw);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new BadRequestException('Página inválida.');
+    return page;
+  }
+
   async history(rawTerminal?: string, pageText?: string, limitText?: string) {
     const terminalCode = rawTerminal === undefined ? undefined : this.terminal(rawTerminal);
     const page = pageText === undefined ? 1 : Number(pageText);

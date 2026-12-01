@@ -43,6 +43,9 @@ model User {
   stockFractionations StockFractionation[]
   purchasesCreated    Purchase[]           @relation("PurchaseCreatedBy")
   purchaseReceipts    PurchaseReceipt[]    @relation("ReceiptReceivedBy")
+  financialEntriesCreated FinancialEntry[] @relation("FinancialEntryCreator")
+  bathVisitsCreated BathVisit[]
+  bathConsumptions BathConsumption[]
 
   // PDV - usuarios de caixa e vendas
   cashSessionsOpened CashSession[]  @relation("CashSessionOpenedBy")
@@ -238,6 +241,7 @@ model Product {
   costPrice Decimal @default(0) @map("cost_price") @db.Decimal(14, 4)
   salePrice Decimal @default(0) @map("sale_price") @db.Decimal(14, 2)
 
+  isService Boolean @default(false) @map("is_service")
   controlStock Boolean  @default(true) @map("control_stock")
   currentStock Decimal  @default(0) @map("current_stock") @db.Decimal(14, 3)
   minStock     Decimal  @default(0) @map("min_stock") @db.Decimal(14, 3)
@@ -273,6 +277,10 @@ model Product {
   purchaseReceiptItems   PurchaseReceiptItem[]
   attendanceGroupItems   AttendanceGroupProduct[]
   saleItems              SaleItem[]
+  bathConsumptions       BathConsumption[]
+  deliveryItems          BathDeliveryItem[]
+  bathServiceRates       BathServiceRate[]
+  bathVisitLines         BathVisitLine[]
 
   // Historico de movimentacoes e fracionamentos de estoque
   stockMovements         StockMovement[]
@@ -491,6 +499,7 @@ model Purchase {
   createdBy User              @relation("PurchaseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   items     PurchaseItem[]
   receipts  PurchaseReceipt[]
+  financialEntry FinancialEntry?
 
   @@index([supplierId, createdAt])
   @@index([status])
@@ -666,6 +675,8 @@ model Sale {
   items         SaleItem[]
   payments      SalePayment[]
   cashMovements CashMovement[]
+  bathVisit BathVisit?
+  deliveryOrder BathDeliveryOrder?
 
   @@index([cashSessionId, createdAt])
   @@index([operatorId, createdAt])
@@ -789,6 +800,7 @@ model Pet {
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
   customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  bathVisits BathVisit[]
 
   @@index([customerId, active])
   @@map("pets")
@@ -805,4 +817,187 @@ model StoreSettings {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("store_settings")
+}
+
+// FINANCEIRO GERENCIAL - NAO EMITE DOCUMENTOS FISCAIS
+
+enum FinancialEntryType {
+  PAYABLE
+  RECEIVABLE
+}
+
+enum FinancialEntryStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+model FinancialEntry {
+  id           String               @id @default(uuid()) @db.Uuid
+  type         FinancialEntryType
+  status       FinancialEntryStatus @default(OPEN)
+  description  String               @db.VarChar(200)
+  category     String?              @db.VarChar(100)
+  amount       Decimal              @db.Decimal(16, 2)
+  dueDate      DateTime             @map("due_date") @db.Date
+  paidAt       DateTime?            @map("paid_at")
+  paymentMethod String?             @map("payment_method") @db.VarChar(50)
+  notes        String?              @db.Text
+  purchaseId   String?              @unique @map("purchase_id") @db.Uuid
+  createdById  String               @map("created_by_id") @db.Uuid
+  settledById  String?              @map("settled_by_id") @db.Uuid
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  purchase     Purchase?            @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  createdBy    User                 @relation("FinancialEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([type, status, dueDate])
+  @@index([createdAt])
+  @@map("financial_entries")
+}
+
+// ETAPA 20.13 — CENTRAL DE BANHO E TOSA
+// O estoque dos insumos continua em products/stock_movements.
+enum BathVisitStatus {
+  WAITING
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+model BathBay {
+  id String @id @default(uuid()) @db.Uuid
+  number Int @unique
+  name String? @db.VarChar(80)
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  visits BathVisit[]
+  @@map("bath_bays")
+}
+
+model BathVisit {
+  id String @id @default(uuid()) @db.Uuid
+  petId String @map("pet_id") @db.Uuid
+  bayId String? @map("bay_id") @db.Uuid
+  status BathVisitStatus @default(WAITING)
+  bath Boolean @default(true)
+  grooming Boolean @default(false)
+  nails Boolean @default(false)
+  perfume Boolean @default(false)
+  ears Boolean @default(false)
+  hydration Boolean @default(false)
+  notes String? @db.Text
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  startedAt DateTime? @map("started_at")
+  readyAt DateTime? @map("ready_at")
+  deliveredAt DateTime? @map("delivered_at")
+  cancelledAt DateTime? @map("cancelled_at")
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Restrict)
+  bay BathBay? @relation(fields: [bayId], references: [id], onDelete: Restrict)
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  consumptions BathConsumption[]
+  lines BathVisitLine[]
+  saleId String? @unique @map("sale_id") @db.Uuid
+  sale Sale? @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  deliveryOrder BathDeliveryOrder?
+  @@index([status, createdAt])
+  @@index([petId, createdAt])
+  @@map("bath_visits")
+}
+
+model BathConsumption {
+  id String @id @default(uuid()) @db.Uuid
+  requestKey String @unique @map("request_key") @db.Uuid
+  visitId String @map("visit_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  quantityMl Decimal @map("quantity_ml") @db.Decimal(14,3)
+  stockQuantity Decimal @map("stock_quantity") @db.Decimal(14,3)
+  unitCost Decimal @map("unit_cost") @db.Decimal(14,4)
+  createdAt DateTime @default(now()) @map("created_at")
+  visit BathVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([createdAt])
+  @@index([visitId])
+  @@map("bath_consumptions")
+}
+
+// ETAPA 20.14 - TABELA DE PREÇOS POR PORTE
+// Cada tarifa aponta para um produto cadastrado SEM controle de estoque.
+model BathServiceRate {
+  id String @id @default(uuid()) @db.Uuid
+  serviceKey String @map("service_key") @db.VarChar(30)
+  size String @db.VarChar(12)
+  species String @default("DOG") @db.VarChar(12)
+  unitPrice Decimal @map("unit_price") @db.Decimal(14,2)
+  productId String @map("product_id") @db.Uuid
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  @@unique([serviceKey,species,size])
+  @@index([productId])
+  @@map("bath_service_rates")
+}
+
+// Preço congelado no momento da abertura do atendimento.
+model BathVisitLine {
+  id String @id @default(uuid()) @db.Uuid
+  visitId String @map("visit_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  name String @db.VarChar(150)
+  serviceKey String @map("service_key") @db.VarChar(30)
+  unitPrice Decimal @map("unit_price") @db.Decimal(14,2)
+  createdAt DateTime @default(now()) @map("created_at")
+  visit BathVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  @@unique([visitId, serviceKey])
+  @@index([productId])
+  @@map("bath_visit_lines")
+}
+
+// ETAPA 20.17: Entregas independentes da ocupação da baia e do pagamento.
+enum BathDeliveryStatus {
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model BathDeliveryOrder {
+  id String @id @default(uuid()) @db.Uuid
+  visitId String @unique @map("visit_id") @db.Uuid
+  status BathDeliveryStatus @default(PREPARING)
+  driverName String @map("driver_name") @db.VarChar(120)
+  address String @db.VarChar(300)
+  notes String? @db.Text
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  dispatchedAt DateTime? @map("dispatched_at")
+  deliveredAt DateTime? @map("delivered_at")
+  deliveredByName String? @map("delivered_by_name") @db.VarChar(120)
+  deliveryNotes String? @map("delivery_notes") @db.VarChar(500)
+  saleId String? @unique @map("sale_id") @db.Uuid
+  visit BathVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  sale Sale? @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  items BathDeliveryItem[]
+  @@index([status, createdAt])
+  @@map("bath_delivery_orders")
+}
+
+model BathDeliveryItem {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  name String @db.VarChar(150)
+  quantity Decimal @db.Decimal(14,3)
+  unitPrice Decimal @map("unit_price") @db.Decimal(14,2)
+  order BathDeliveryOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  @@unique([orderId, productId])
+  @@map("bath_delivery_items")
 }

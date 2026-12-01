@@ -43,6 +43,7 @@ const PRODUCT_SELECT = {
   salePrice: true,
 
   controlStock: true,
+  isService: true,
   currentStock: true,
   minStock: true,
   maxStock: true,
@@ -290,6 +291,7 @@ export class ProductsService {
     unit: ProductUnit;
     saleType: ProductSaleType;
     salePrice: Prisma.Decimal;
+    isService: boolean;
     costPrice: Prisma.Decimal;
     minStock: Prisma.Decimal;
     maxStock: Prisma.Decimal | null;
@@ -298,6 +300,7 @@ export class ProductsService {
       unit,
       saleType,
       salePrice,
+      isService,
       costPrice,
       minStock,
       maxStock,
@@ -321,9 +324,9 @@ export class ProductsService {
       );
     }
 
-    if (salePrice.lte(0)) {
+    if (salePrice.lt(0) || (!isService && salePrice.isZero())) {
       throw new BadRequestException(
-        'O preço de venda deve ser maior que zero.',
+        'Produtos devem ter preço maior que zero. Para serviços, o valor pode ser definido por porte.',
       );
     }
 
@@ -689,7 +692,7 @@ export class ProductsService {
       );
     }
 
-    if (dto.salePrice === undefined) {
+    if (dto.salePrice === undefined && !dto.isService) {
       throw new BadRequestException(
         'Informe o preço de venda.',
       );
@@ -708,7 +711,7 @@ export class ProductsService {
     );
 
     const salePrice = new Prisma.Decimal(
-      dto.salePrice,
+      dto.salePrice ?? '0',
     );
 
     const minStock = new Prisma.Decimal(
@@ -720,11 +723,16 @@ export class ProductsService {
         ? new Prisma.Decimal(dto.maxStock)
         : null;
 
+    if (dto.isService && (unit !== ProductUnit.UN || saleType !== ProductSaleType.UNIT)) {
+      throw new BadRequestException('Serviços devem ser cadastrados por unidade.');
+    }
+
     this.validateProductRules({
       unit,
       saleType,
       costPrice,
       salePrice,
+      isService: dto.isService ?? false,
       minStock,
       maxStock,
     });
@@ -758,17 +766,18 @@ export class ProductsService {
                 costPrice,
                 salePrice,
 
+                isService: dto.isService ?? false,
                 controlStock:
-                  dto.controlStock ?? true,
+                  dto.isService ? false : (dto.controlStock ?? true),
 
                 currentStock:
                   new Prisma.Decimal(0),
 
-                minStock,
-                maxStock,
+                minStock: dto.isService ? new Prisma.Decimal(0) : minStock,
+                maxStock: dto.isService ? null : maxStock,
 
                 location:
-                  this.normalizeText(dto.location),
+                  (dto.isService || dto.controlStock === false) ? null : this.normalizeText(dto.location),
 
                 observations:
                   this.normalizeText(dto.observations),
@@ -876,9 +885,11 @@ export class ProductsService {
             );
           }
 
-          const controlStock =
-            dto.controlStock ??
-            current.controlStock;
+          const isService = dto.isService ?? current.isService;
+          const controlStock = isService ? false : (dto.controlStock ?? current.controlStock);
+          if (isService && (current.saleType !== ProductSaleType.UNIT || current.unit !== ProductUnit.UN)) {
+            throw new BadRequestException('Serviços devem ser cadastrados por unidade.');
+          }
 
           if (
             controlStock !== current.controlStock &&
@@ -916,6 +927,7 @@ export class ProductsService {
             saleType,
             costPrice,
             salePrice,
+            isService,
             minStock,
             maxStock,
           });
@@ -955,14 +967,15 @@ export class ProductsService {
                 costPrice,
                 salePrice,
 
+                isService,
                 controlStock,
-                minStock,
-                maxStock,
+                minStock: isService ? new Prisma.Decimal(0) : minStock,
+                maxStock: isService ? null : maxStock,
 
                 location:
-                  dto.location !== undefined
+                  (!controlStock || isService) ? null : (dto.location !== undefined
                     ? this.normalizeText(dto.location)
-                    : current.location,
+                    : current.location),
 
                 observations:
                   dto.observations !== undefined
