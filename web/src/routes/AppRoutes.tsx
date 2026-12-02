@@ -31,7 +31,7 @@ import Stock from '../pages/Stock'
 import Suppliers from '../pages/Suppliers'
 import CashManagement from '../pages/CashManagement'
 import SalesManagement from '../pages/SalesManagement'
-import FinancialReports from '../pages/FinancialReports'
+import AnalyticsReports from '../pages/AnalyticsReports'
 import Purchases from '../pages/Purchases'
 import Finance from '../pages/Finance'
 import Audit from '../pages/Audit'
@@ -400,7 +400,9 @@ export default function AppRoutes() {
             <Route element={<ProtectedRoute permission="sales.view" />}>
               <Route path="controle-caixas" element={<CashManagement />} />
               <Route path="vendas" element={<SalesManagement />} />
-              <Route path="relatorios" element={<FinancialReports />} />
+            </Route>
+            <Route element={<ProtectedRoute permission="reports.view" />}>
+              <Route path="relatorios" element={<AnalyticsReports />} />
             </Route>
 
             <Route element={<ProtectedRoute permission="services.view" />}>

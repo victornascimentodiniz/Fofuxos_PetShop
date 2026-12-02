@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  PawPrint, PanelLeftClose, PanelLeftOpen, Monitor,
+  PanelLeftClose, PanelLeftOpen, Monitor,
   ChevronDown, ChevronRight,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { navigation } from '../../constants/navigation'
+import { reportGroups } from '../../services/analytics-reports.service'
+import '../../styles/fofuxos-report-sidebar.css'
 import { useAuth } from '../../hooks/useAuth'
 
 interface SidebarProps {
@@ -23,6 +25,21 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
     .filter(group => group.items.length > 0), [userPermissions.join('|')])
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const activeReport = new URLSearchParams(location.search).get('tipo') || 'sales'
+  const [reportListOpen, setReportListOpen] = useState(true)
+  const [reportSectionsOpen, setReportSectionsOpen] = useState<Record<string, boolean>>({
+    'Faturamento · Vendas': true,
+  })
+  const [salesGroupOpen, setSalesGroupOpen] = useState(true)
+
+  useEffect(() => {
+    if (location.pathname !== '/relatorios') return
+    const currentGroup = reportGroups.find((g) => g.items.some((x) => x.kind === activeReport))
+    if (currentGroup) setReportSectionsOpen((prev) => ({ ...prev, [currentGroup.label]: true }))
+    if (currentGroup?.label === 'Faturamento · Vendas') setSalesGroupOpen(true)
+    setReportListOpen(true)
+  }, [location.pathname, activeReport])
+
 
   // Mantém aberta a cascata da página atual, inclusive após recarregar a tela.
   useEffect(() => {
@@ -47,7 +64,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
         <div className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 px-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-secondary/15">
-              <PawPrint size={26} className="text-brand-secondary" />
+              <img src="/fofuxos-simbolo.png" alt="Símbolo oficial Fofuxos" className="h-10 w-10 rounded-xl object-cover" />
             </div>
             <div className={collapsed ? 'lg:hidden' : ''}>
               <h1 className="text-xl font-bold text-[#E6A1C2]">Fofuxos</h1>
@@ -78,11 +95,47 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
                   <div className={group.collapsible ? `mt-1 space-y-1 border-l border-white/10 pl-2 ${collapsed ? 'lg:border-l-0 lg:pl-0' : 'ml-5'}` : 'space-y-1'}>
                     {group.items.map(item => {
                       const Icon = item.icon
-                      return <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={onClose} title={item.label} aria-label={item.label}
-                        className={({isActive}) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${collapsed ? 'lg:justify-center' : ''} ${isActive ? 'bg-brand-primary text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'}`}>
-                        <Icon size={19} className="shrink-0"/>
-                        <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
-                      </NavLink>
+                      return <div key={item.path}>
+                        {!(group.title === 'RELATÓRIOS' && item.path === '/relatorios') && <NavLink to={item.path} end={item.path === '/'} onClick={() => { onClose(); if (item.path === '/relatorios') setReportListOpen(true) }} title={item.label} aria-label={item.label}
+                          className={({isActive}) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${collapsed ? 'lg:justify-center' : ''} ${isActive ? 'bg-brand-primary text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'}`}>
+                          <Icon size={19} className="shrink-0"/>
+                          <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
+                        </NavLink>}
+                        {item.path === '/relatorios' && (
+                          <div className={`fx-side-reports ${collapsed ? 'lg:hidden' : ''}`}>
+                            {group.title !== 'RELATÓRIOS' && <button type="button" className="fx-side-reports-toggle" aria-expanded={reportListOpen}
+                              onClick={() => setReportListOpen((prev) => !prev)}>
+                              <span>Tipos de relatórios</span>{reportListOpen ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
+                            </button>}
+                            {reportListOpen && reportGroups.map((reportGroup) => {
+                              const groupOpen = !!reportSectionsOpen[reportGroup.label]
+                              const isSalesGroup = reportGroup.label === 'Faturamento · Vendas'
+                              const groupTitle = isSalesGroup ? 'Faturamento' : reportGroup.label
+                              return <div className="fx-side-report-group" key={reportGroup.label}>
+                                <button type="button" className="fx-side-report-group-button"
+                                  aria-expanded={groupOpen}
+                                  onClick={() => setReportSectionsOpen((prev) => ({...prev, [reportGroup.label]: !prev[reportGroup.label]}))}>
+                                  <span>{groupTitle}</span>{groupOpen ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
+                                </button>
+                                {groupOpen && <div className="fx-side-report-children">
+                                  {isSalesGroup && <button type="button" className="fx-side-report-group-button fx-side-report-sales"
+                                    aria-expanded={salesGroupOpen} onClick={() => setSalesGroupOpen((prev) => !prev)}>
+                                    <span>Vendas</span>{salesGroupOpen ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
+                                  </button>}
+                                  {(!isSalesGroup || salesGroupOpen) && reportGroup.items.map((entry) => (
+                                    <NavLink key={entry.kind} to={`/relatorios?tipo=${encodeURIComponent(entry.kind)}`}
+                                      onClick={onClose} title={entry.description}
+                                      aria-current={location.pathname === '/relatorios' && activeReport === entry.kind ? 'page' : undefined}
+                                      className={`fx-side-report-link ${location.pathname === '/relatorios' && activeReport === entry.kind ? 'is-active' : ''}`}>
+                                      {entry.title}
+                                    </NavLink>
+                                  ))}
+                                </div>}
+                              </div>
+                            })}
+                          </div>
+                        )}
+                      </div>
                     })}
                   </div>
                 )}

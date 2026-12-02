@@ -105,12 +105,6 @@ export const navigation: NavigationGroup[] = [
     collapsible: true,
     items: [
       {
-        label: 'Frente de caixa',
-        path: '/caixa',
-        icon: ShoppingCart,
-        permission: 'pos.access',
-      },
-      {
         label: 'Controle de caixas',
         path: '/controle-caixas',
         icon: Wallet,

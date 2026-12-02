@@ -427,3 +427,415 @@ body,.shell{background:var(--pdv-bg)}
 @media(max-width:1100px){.cash-hub-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.cash-hub-kpis{grid-template-columns:1fr}.cash-hub-row-button{flex-wrap:wrap}.cash-hub-closed{flex-wrap:wrap}}
 
 .cash-hub-close-summary{display:grid;grid-template-columns:1fr auto;gap:7px 16px;background:#eef4fa;border-radius:14px;padding:13px 15px;margin:12px 0;color:#53677d}.cash-hub-close-summary strong{color:#1c7656}.cash-hub-close-summary .cash-hub-negative{color:#be3547}
+
+
+/* Fofuxos Stitch-inspired login — Etapa 20.20. Estilos isolados; operações intactas. */
+.stitch-login-screen{--st-bg:#f1f4fc;--st-panel:#fff;--st-text:#18283d;--st-muted:#64748b;--st-border:#dbe3ee;--st-control:#f5f8fb;--st-pink:#ad4679;min-height:100vh;display:flex;align-items:stretch;justify-content:center;padding:16px;background:var(--st-bg);color:var(--st-text);font-family:Inter,'Segoe UI',Arial,sans-serif}
+.stitch-login-frame{flex:1;display:flex;flex-direction:column;min-height:calc(100vh - 32px);width:min(1420px,100%);margin:auto;border:1px solid #dfcfe1;border-radius:18px;background:var(--st-bg);box-shadow:0 16px 42px #23314d0e;overflow:hidden}
+.stitch-login-topbar{min-height:70px;background:var(--st-panel);display:flex;align-items:center;justify-content:space-between;padding:13px 28px;border-bottom:1px solid var(--st-border);gap:12px}
+.stitch-login-brand{display:flex;align-items:center;gap:11px}.stitch-login-brand-icon{width:39px;height:39px;border-radius:11px;display:grid;place-items:center;color:white;background:var(--st-pink)}.stitch-login-brand strong{font-size:15px;font-weight:800;display:block;letter-spacing:-.3px}.stitch-login-brand small{display:block;font-size:10px;color:var(--st-muted);margin-top:2px}.stitch-login-theme{display:flex;align-items:center;gap:7px;background:var(--st-panel);color:var(--st-text);border:1px solid var(--st-border);border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700}.stitch-login-theme:hover{background:var(--st-control)}
+.stitch-login-center{width:min(930px,calc(100% - 38px));display:grid;grid-template-columns:minmax(280px,.88fr) minmax(380px,1.12fr);margin:auto;background:var(--st-panel);border:1px solid var(--st-border);border-radius:18px;overflow:hidden;box-shadow:0 12px 35px #202b4b10}
+.stitch-login-intro{background:linear-gradient(145deg,#fffafd,#fcf4f9);padding:27px 28px 23px;border-right:1px solid var(--st-border);display:flex;flex-direction:column;min-width:0}
+.stitch-login-chip{align-self:flex-start;background:#fbe3ee;color:#9c326b;padding:7px 10px;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800}.stitch-login-intro h1{font-size:25px;line-height:1.2;letter-spacing:-.8px;margin:17px 0 8px;color:var(--st-text)}.stitch-login-intro p{font-size:13px;line-height:1.6;color:var(--st-muted);margin:0}
+.stitch-login-illustration{position:relative;min-height:210px;display:flex;align-items:flex-end;justify-content:center;margin:24px 0 21px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#f3dddc 0%,#c1dfdc 48%,#e4b9d1 100%)}.stitch-login-illustration:before{content:'';position:absolute;inset:0;background:linear-gradient(140deg,transparent 35%,#ffffff3c 36%,transparent 65%),radial-gradient(circle at 75% 30%,#fff9 0 22px,transparent 24px)}.stitch-login-illustration-halo{position:absolute;width:260px;height:260px;border-radius:50%;top:-155px;left:-45px;background:#fff6}.stitch-login-pet-icons{display:flex;align-items:end;gap:13px;position:relative;color:#86557d;z-index:1;padding-bottom:36px;filter:drop-shadow(0 6px 1px #ffffffaa)}.stitch-login-pet-icons svg:nth-child(2){color:#466b82}.stitch-login-counter{height:40px;position:absolute;bottom:0;inset-inline:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:11px;letter-spacing:1px;font-weight:800;background:#ad4679e8;color:white;z-index:2}
+.stitch-login-connection{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--st-muted);margin-top:auto}.stitch-login-connection>span:first-child{width:8px;height:8px;border-radius:50%;background:#16a36b}.stitch-login-connection .stitch-status-off{background:#d95059!important}.stitch-login-connection .stitch-status-loading{background:#d99a36!important}
+.stitch-login-form{padding:26px 28px 24px;display:flex;flex-direction:column;gap:9px;min-width:0}.stitch-login-form-heading h2{margin:0;font-size:20px;letter-spacing:-.55px}.stitch-login-form-heading p{font-size:12px;color:var(--st-muted);margin:6px 0 0}.stitch-login-form-operators{margin:12px 0 4px}.stitch-login-operator-heading{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:var(--st-muted);margin:0 0 7px}.stitch-login-refresh{border:0;background:none;color:var(--st-pink);display:flex;padding:3px}.stitch-login-operators-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:185px;overflow-y:auto;padding:2px}
+.stitch-login-person{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:var(--st-control);border:1px solid var(--st-border);border-radius:13px;padding:11px 10px;text-align:left;color:var(--st-text);transition:background .15s,border .15s}.stitch-login-person:hover{border-color:#d695b5;background:#fff6fa}.stitch-login-person.selected{border:2px solid var(--st-pink);padding:10px 9px;background:#fff0f6}.stitch-login-avatar{display:grid;place-items:center;width:33px;height:33px;background:#ad4679;color:white;border-radius:50%;font-size:11px;font-weight:800}.stitch-login-avatar-1{background:#3b86bc}.stitch-login-avatar-2{background:#188e83}.stitch-login-avatar-3{background:#9a6f35}.stitch-login-person strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}.stitch-login-person small{font-size:10px;color:var(--st-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.stitch-login-person-check{position:absolute;right:8px;top:8px;color:var(--st-pink)}.stitch-login-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:75px;color:var(--st-muted);font-size:12px;text-align:center}
+.stitch-login-label{font-size:11px;font-weight:800;color:var(--st-text);margin-top:5px}.stitch-login-input,.stitch-login-password-field{width:100%;min-height:43px;background:var(--st-panel);border:1px solid var(--st-border);border-radius:10px;color:var(--st-text)}.stitch-login-input{padding:10px 13px}.stitch-login-password-field{display:flex;align-items:center;gap:9px;padding:0 12px;color:var(--st-muted)}.stitch-login-password-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--st-text);font:inherit;font-size:13px}.stitch-login-password-field button{border:0;background:transparent;color:var(--st-muted);padding:5px;display:grid;place-items:center}.stitch-login-input:focus,.stitch-login-password-field:focus-within{outline:2px solid #dba0c0;outline-offset:1px}
+.stitch-login-submit{margin-top:5px;min-height:47px;background:var(--st-pink);color:white;border:0;border-radius:10px;font-size:13px;font-weight:850;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 5px 10px #ad467922}.stitch-login-submit:hover:not(:disabled){background:#923566}.stitch-login-submit:disabled{opacity:.6}.stitch-login-form-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;margin-top:4px;color:var(--st-muted);font-size:10px}.stitch-login-form-footer button{border:0;background:transparent;color:var(--st-muted);display:flex;align-items:center;gap:5px;font-size:10px}.stitch-login-form-footer button:hover{color:var(--st-pink)}.stitch-login-bottom{text-align:center;font-size:10px;color:var(--st-muted);padding:13px 20px}
+.stitch-login-dark{--st-bg:#0d1929;--st-panel:#142337;--st-text:#edf4ff;--st-muted:#aabbd1;--st-border:#2b4157;--st-control:#1c3047;--st-pink:#c45491}.stitch-login-dark .stitch-login-intro{background:linear-gradient(135deg,#1b2a40,#242338)}.stitch-login-dark .stitch-login-person.selected{background:#35283e}.stitch-login-dark .stitch-login-person:hover{background:#2b2b45}.stitch-login-dark .stitch-login-chip{background:#4b2b43;color:#ffb6d7}
+@media(max-width:950px){.stitch-login-center{width:min(830px,calc(100% - 25px))}.stitch-login-intro,.stitch-login-form{padding:23px}.stitch-login-illustration{min-height:165px}}
+@media(max-width:700px){.stitch-login-center{grid-template-columns:1fr;width:min(560px,calc(100% - 22px));margin:25px auto}.stitch-login-intro{border-right:0;border-bottom:1px solid var(--st-border)}.stitch-login-illustration{display:none}.stitch-login-connection{margin-top:15px}.stitch-login-frame{min-height:calc(100vh - 32px)}}
+@media(max-width:450px){.stitch-login-screen{padding:7px}.stitch-login-topbar{padding:12px 14px}.stitch-login-center{width:calc(100% - 14px)}.stitch-login-intro,.stitch-login-form{padding:18px}.stitch-login-operators-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stitch-login-theme{font-size:0;gap:0}.stitch-login-theme svg{width:18px;height:18px}}
+/* Base visual Stitch nas telas autenticadas, sem alterar suas regras */
+.shell{background:#f2f5fb}.sidebar{background:#fff;border-right-color:#e5eaf2}.sidebar .logoicon{background:#ad4679}.sidebar .logo strong{font-size:18px}.nav{border-radius:11px;transition:background .16s,color .16s}.nav.active{background:#fbe1ed;color:#9c326b}.nav:hover:not(.active){background:#f0f4fa}.topbar{border-bottom-color:#e3e9f2}.panel{border-radius:16px}.mainbody{background:#f2f5fb}
+/* ===================================================================
+   FOFUXOS PDV DESKTOP — ETAPA 20.21 · STITCH REDESIGN
+   Camada exclusivamente visual; preserva autenticação, API e operações.
+   =================================================================== */
+.stitch-workspace {
+  --ui-bg:#f1f4fb;--ui-surface:#fff;--ui-surface-alt:#f6f8fc;
+  --ui-stroke:#dce4ee;--ui-text:#18273a;--ui-muted:#687b91;
+  --ui-pink:#ad4679;--ui-blue:#09669e;--ui-green:#08764b;
+  color:var(--ui-text);background:var(--ui-bg);
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+}
+.stitch-workspace .sidebar{background:var(--ui-surface);border-right:1px solid var(--ui-stroke);box-shadow:none;width:218px;min-width:218px;padding:20px 12px 14px}
+.stitch-workspace .sidebar .logo{padding:6px 8px 30px;gap:10px;color:var(--ui-text)}
+.stitch-workspace .sidebar .logoicon{border-radius:12px;background:linear-gradient(145deg,#d95d97,#a7336b);width:45px;height:45px}
+.stitch-workspace .sidebar .logo strong{font-size:16px;letter-spacing:-.5px}
+.stitch-workspace .sidebar .logo small{font-size:11px;color:var(--ui-muted)}
+.stitch-nav{display:grid;gap:5px}
+.stitch-workspace .stitch-nav .nav{display:flex;align-items:center;margin:0;padding:13px 13px;gap:10px;border-radius:11px;color:var(--ui-text);font-size:12.5px;line-height:1.2;font-weight:700;min-height:45px}
+.stitch-workspace .stitch-nav .nav svg{flex:none;color:var(--ui-muted)}
+.stitch-workspace .stitch-nav .nav.active{background:#fbe0ed;color:#813359;box-shadow:none}
+.stitch-workspace .stitch-nav .nav.active svg{color:#a43f75}
+.stitch-workspace .stitch-nav .nav:hover:not(.active){background:var(--ui-surface-alt)}
+.stitch-workspace .sidebottom{padding:10px 4px 0;border-top:1px solid var(--ui-stroke)}
+.stitch-sidebar-cash{display:flex;align-items:center;gap:9px;border-radius:12px;background:var(--ui-surface-alt);padding:12px 13px;margin-bottom:10px;color:var(--ui-text)}
+.stitch-sidebar-cash.is-open{background:#dff9ec;color:#116a45}
+.stitch-sidebar-cash .dot{background:#91a0b3;flex:none;width:10px;height:10px}
+.stitch-sidebar-cash.is-open .dot{background:#1cbb6b}
+.stitch-sidebar-cash strong,.stitch-sidebar-cash small{display:block;line-height:1.3}
+.stitch-sidebar-cash strong{font-size:12px}.stitch-sidebar-cash small{font-size:10px;margin-top:3px;color:inherit;opacity:.8}
+.stitch-sidebar-theme{width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;font-weight:700;font-size:12px;border:1px solid var(--ui-stroke);color:var(--ui-text);background:var(--ui-surface-alt);border-radius:11px;text-align:left}
+.stitch-workspace .operator{border:0;padding:14px 2px 0;color:var(--ui-muted)}
+.stitch-workspace .operator .avatar{background:#b8467b;color:#fff;flex:none;width:36px;height:36px}
+.stitch-workspace .operator strong{color:var(--ui-text);font-size:11px}
+.stitch-workspace .operator small{color:var(--ui-muted)}
+.stitch-workspace .operator button{background:none;border:0;color:var(--ui-muted)}
+.stitch-workspace .topbar{background:var(--ui-surface);border-bottom:1px solid var(--ui-stroke);min-height:75px;padding:13px 22px;color:var(--ui-text)}
+.stitch-workspace .topbar h1{font-size:clamp(19px,1.8vw,25px);margin:0;letter-spacing:-.65px}
+.stitch-workspace .topbar .secondary{background:var(--ui-surface-alt);color:var(--ui-muted);border:1px solid var(--ui-stroke);border-radius:9px}
+.stitch-workspace .topbar .headeractions{gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.stitch-workspace .topbar .pill{font-size:11px}
+.stitch-shortcuts{display:flex;gap:8px;font-size:11px;color:var(--ui-muted)}
+.stitch-shortcuts>span{background:var(--ui-surface-alt);border:1px solid var(--ui-stroke);border-radius:8px;padding:7px 9px}
+.stitch-shortcuts b{color:var(--ui-text)}
+.stitch-workspace .mainbody{background:var(--ui-bg);padding:15px 17px 17px;color:var(--ui-text)}
+.stitch-safety{flex:none;max-width:100%;font-size:11px;color:#80601d;margin:0 0 10px}
+.stitch-safety summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:#fff7e4;border:1px solid #f3e3b6;border-radius:9px;padding:8px 11px;list-style:none;font-weight:650}
+.stitch-safety summary::-webkit-details-marker{display:none}
+.stitch-safety p{margin:7px 0 0;padding:8px 12px;border:1px solid #f1e0ac;border-radius:9px;background:#fff9ed}
+.stitch-workspace button:focus-visible,.stitch-workspace input:focus-visible,.stitch-workspace select:focus-visible,.stitch-workspace summary:focus-visible {outline:3px solid #d17ba6;outline-offset:2px}
+
+/* Frente de Caixa: catálogo à esquerda e carrinho fixo à direita */
+.stitch-workspace .stitch-salesgrid{display:grid;grid-template-columns:minmax(390px,1.32fr) minmax(360px,.95fr);gap:12px;min-height:0;flex:1}
+.stitch-workspace .stitch-salesgrid>.panel{background:var(--ui-surface);border:1px solid var(--ui-stroke);border-radius:20px;box-shadow:0 7px 24px #152d4910;min-height:0;height:100%}
+.stitch-catalog{display:flex;flex-direction:column;overflow:hidden}
+.stitch-pos-search{display:flex;align-items:center;gap:10px;background:var(--ui-surface-alt);margin:15px 16px 12px;padding:0 13px;min-height:52px;border:1px solid var(--ui-stroke);border-radius:13px;color:#318a8b;flex:none}
+.stitch-pos-search input{flex:1;min-width:0;color:var(--ui-text);background:transparent;border:0;outline:0;font-size:13px}
+.stitch-workspace .stitch-pos-search input:focus-visible{outline:0}
+.stitch-pos-search input::placeholder{color:var(--ui-muted)}
+.stitch-categories{display:flex;gap:7px;align-items:center;padding:0 16px 13px;overflow:auto;flex:none;scrollbar-width:thin}
+.stitch-categories button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:5px;min-height:35px;border:1px solid var(--ui-stroke);border-radius:40px;background:var(--ui-surface-alt);color:var(--ui-text);padding:8px 12px;font-size:11px;font-weight:750}
+.stitch-categories button.active{background:#b74379;color:white;border-color:#b74379}
+.stitch-categories button:hover:not(.active){border-color:#d19cb7}
+.stitch-categories .stitch-category-refresh{min-width:36px;padding:8px}
+.stitch-ready{margin:0 16px 14px;padding:14px;background:linear-gradient(125deg,#e3faf5,#d1f3f3);border:1px solid #9fe6d8;border-radius:16px;color:#184a49;flex:none}
+.stitch-ready-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-bottom:11px}
+.stitch-ready-heading strong{display:flex;align-items:center;gap:8px;font-size:14px}
+.stitch-ready-heading small{font-size:10px;font-weight:700}
+.stitch-ready-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stitch-ready-pet{display:flex;align-items:center;gap:9px;border:1px solid #a8e2d8;border-radius:13px;min-width:0;background:var(--ui-surface);padding:10px;text-align:left;color:var(--ui-text)}
+.stitch-ready-pet:hover{border-color:#26836c}
+.stitch-ready-avatar{background:#f9dfea;color:#ab4779;border-radius:11px;display:grid;place-items:center;width:42px;height:45px;flex:none}
+.stitch-ready-copy{display:grid;gap:4px;flex:1;min-width:0}
+.stitch-ready-copy strong{font-size:12px;overflow-wrap:anywhere}.stitch-ready-copy small{font-size:10px;color:var(--ui-muted);line-height:1.3;overflow-wrap:anywhere}
+.stitch-ready-price{background:#087b53;color:#fff;font-size:11px;font-weight:800;padding:8px 9px;border-radius:20px;white-space:nowrap}
+.stitch-products-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 17px 10px}
+.stitch-products-heading h3{font-size:14px;margin:0}.stitch-products-heading span{font-size:10px;color:var(--ui-muted)}
+.stitch-products-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px;padding:0 16px 17px;overflow:auto;min-height:0;scrollbar-width:thin}
+.stitch-product{display:flex;gap:10px;min-width:0;min-height:115px;border-radius:14px;padding:13px 10px;background:var(--ui-surface);border:1px solid var(--ui-stroke);text-align:left;color:var(--ui-text);box-shadow:0 3px 7px #23354d0b;transition:background .13s,border-color .13s,transform .13s}
+.stitch-product:hover:not(:disabled){background:#fff8fb;border-color:#be7da1;transform:translateY(-1px)}
+.stitch-product-icon{display:grid;place-items:center;flex:none;width:45px;height:54px;background:#f9e1ed;border-radius:11px;color:#ac477a;margin:auto 0}
+.stitch-product-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.stitch-product-copy>small{font-size:9.5px;line-height:1.4;color:var(--ui-muted)}
+.stitch-product-copy>strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.stitch-product-foot{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.stitch-product-foot>b{font-size:14px;white-space:nowrap}
+.stitch-product-foot>span{display:inline-flex;align-items:center;gap:3px;background:#08669d;color:white;font-size:10px;font-weight:800;border-radius:18px;padding:8px 10px}
+.stitch-workspace .stitch-checkout{display:flex;flex-direction:column;overflow:hidden}
+.stitch-cart-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:15px 15px 13px;border-bottom:1px solid var(--ui-stroke);flex:none}
+.stitch-cart-heading>strong{display:flex;align-items:center;gap:9px;font-size:16px;color:var(--ui-text)}
+.stitch-cart-heading>strong>svg{color:#b74379}.stitch-cart-heading>strong span{border-radius:30px;background:#b74379;color:white;font-size:10px;padding:5px 8px;white-space:nowrap}
+.stitch-cancel{display:inline-flex;align-items:center;gap:6px;border:0;background:#fee6ec;color:#ac3248;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800}
+.stitch-workspace .stitch-bath-checkout{padding:8px 14px;border-bottom:1px solid var(--ui-stroke)}
+.stitch-workspace .stitch-bath-checkout>.bath-btn{width:100%;min-height:32px;padding:7px 10px;font-size:11px}
+.stitch-cart-list{flex:1;min-height:0;overflow:auto;padding:7px 13px!important}
+.stitch-workspace .stitch-cart-item{background:var(--ui-surface-alt);border:1px solid transparent;border-radius:13px;padding:12px;margin:7px 0}
+.stitch-workspace .stitch-cart-item.service-item{background:#e7faf6;border-color:#c3e8df}
+.stitch-workspace .stitch-cart-item .carttop strong{font-size:12px;color:var(--ui-text);line-height:1.4}
+.stitch-workspace .stitch-cart-item .carttop small{font-size:10px;color:var(--ui-muted)}
+.stitch-workspace .stitch-cart-item .remove{color:#b84365;display:grid;place-items:center}
+.stitch-workspace .stitch-cart-item .qty{border:0;padding:2px;gap:9px}
+.stitch-workspace .stitch-cart-item .qty button{background:var(--ui-surface);border:1px solid var(--ui-stroke);border-radius:7px;color:var(--ui-text);width:26px;height:26px}
+.stitch-workspace .stitch-cart-item .cartbottom>strong{font-size:14px;color:var(--ui-text)}
+.stitch-grand-total{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 14px;padding:16px 15px;border:1px solid var(--ui-stroke);border-radius:14px;background:var(--ui-surface);box-shadow:0 4px 12px #1229410b;flex:none}
+.stitch-grand-total>span{font-size:11px;font-weight:850;color:var(--ui-muted)}
+.stitch-grand-total strong{font-size:clamp(20px,2.4vw,29px);letter-spacing:-.7px;white-space:nowrap;color:var(--ui-text)}
+.stitch-workspace .stitch-payment{background:var(--ui-surface);padding:10px 14px;flex:none;border-top:0}
+.stitch-workspace .stitch-payment>span{font-weight:750;font-size:11px;color:var(--ui-text)}
+.stitch-workspace .stitch-payment .paymentbuttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stitch-workspace .stitch-payment .paymentbuttons button{display:flex;flex-direction:column;gap:4px;border:1px solid var(--ui-stroke);background:var(--ui-surface-alt);color:var(--ui-text);padding:10px 3px;min-height:58px;border-radius:12px;font-size:10px;font-weight:800}
+.stitch-workspace .stitch-payment .paymentbuttons button.selected{background:#d7f7e7;color:#075f3d;border:2px solid #138553;padding:9px 2px}
+.stitch-cash-received{display:grid;grid-template-columns:minmax(100px,1.1fr) auto minmax(90px,1fr);align-items:end;gap:8px;padding-top:10px}
+.stitch-cash-received label{display:grid;gap:4px;color:var(--ui-muted);font-size:10px;font-weight:750}
+.stitch-cash-received input{min-width:0;width:100%;background:var(--ui-surface-alt);border:1px solid var(--ui-stroke);border-radius:9px;padding:9px;color:var(--ui-text);font-weight:800}
+.stitch-cash-received>button{background:var(--ui-surface-alt);border:1px solid var(--ui-stroke);border-radius:9px;color:var(--ui-text);min-height:38px;padding:5px 8px;font-size:10px;font-weight:750}
+.stitch-cash-change{display:grid;gap:2px;background:#e0f8ec;color:#075f3d;border-radius:10px;padding:6px 8px;text-align:right}
+.stitch-cash-change span{font-size:10px}.stitch-cash-change strong{font-size:15px}
+.stitch-workspace .stitch-finalize{padding:7px 14px 12px;flex:none}
+.stitch-workspace .stitch-finalize>.primary{background:#087e4f;border-radius:13px;min-height:52px;font-size:14px;box-shadow:0 6px 15px #007e4a29;display:flex;justify-content:center;align-items:center;gap:8px;width:100%;color:#fff}
+.stitch-workspace .stitch-finalize small{font-size:9.5px;color:var(--ui-muted);margin-top:6px}
+
+/* Controle de caixa: indicadores, movimentos e venda selecionada lado a lado */
+.stitch-workspace .cash-hub{padding:0 0 28px;gap:12px;max-width:none;color:var(--ui-text)}
+.stitch-workspace .cash-hub-heading h2{font-size:19px}
+.stitch-workspace .cash-hub-heading p{font-size:11px;color:var(--ui-muted)}
+.stitch-workspace .cash-hub-status{border:1px solid #cde6dd;background:#e9fbf1;border-radius:12px;padding:10px 13px;color:#14754c}
+.stitch-workspace .cash-hub-status-title span:last-child,.stitch-workspace .cash-hub-operator{color:#3f7d69}
+.stitch-workspace .cash-hub-actions{gap:9px}
+.stitch-workspace .cash-hub-actions button{padding:11px 14px;border-radius:11px;box-shadow:0 3px 8px #24304710}
+.stitch-workspace .cash-hub-supply{background:#098451;color:white}
+.stitch-workspace .cash-hub-withdraw{background:#ffead0;color:#90591d}
+.stitch-workspace .cash-hub-close{background:#bd3754;color:white}
+.stitch-workspace .cash-hub-kpis{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stitch-workspace .cash-hub-kpi{background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-stroke);border-radius:15px;padding:14px 15px;box-shadow:0 4px 12px #1626410a}
+.stitch-workspace .cash-hub-kpi.green{background:#dff9ed;border-color:#a5e8c9;color:#076b46}
+.stitch-workspace .cash-hub-kpi.violet{background:var(--ui-surface);color:var(--ui-text)}
+.stitch-workspace .cash-hub-kpi.blue{background:#edf5ff;color:#17598b}
+.stitch-workspace .cash-hub-kpi.amber{background:#fff3e2;color:#87591f}
+.stitch-workspace .cash-hub-kpi span{font-size:11px}.stitch-workspace .cash-hub-kpi strong{font-size:clamp(19px,1.9vw,29px)}
+.stitch-workspace .cash-hub-payments div{background:var(--ui-surface-alt);border-color:var(--ui-stroke);color:var(--ui-muted)}
+.stitch-workspace .cash-hub-payments b{color:var(--ui-text)}
+.stitch-workspace .cash-hub-tabs{padding:0;background:transparent;gap:7px}
+.stitch-workspace .cash-hub-tabs button{padding:9px 13px;border-radius:12px;font-size:11px;background:var(--ui-surface);border:1px solid var(--ui-stroke);color:var(--ui-text)}
+.stitch-workspace .cash-hub-tabs button.active{background:#b7467a;color:#fff;border-color:#b7467a}
+.stitch-sales-detail-layout{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(310px,.8fr);align-items:start;gap:12px;min-width:0}
+.stitch-workspace .cash-hub-list{border:1px solid var(--ui-stroke);background:var(--ui-surface);border-radius:17px;min-width:0;box-shadow:0 4px 14px #17273f0b}
+.stitch-workspace .cash-hub-row-button,.stitch-workspace .cash-hub-closed{color:var(--ui-text)}
+.stitch-workspace .cash-hub-row-button:hover{background:var(--ui-surface-alt)}
+.stitch-workspace .cash-hub-row-icon{background:#e3f0ff;color:#205d91}
+.stitch-workspace .cash-hub-row-text small,.stitch-workspace .cash-hub-closed small{color:var(--ui-muted)}
+.stitch-workspace .cash-hub-details{display:none} /* O conteúdo completo está no inspetor lateral */
+.stitch-cash-inspector{background:var(--ui-surface);border:1px solid var(--ui-stroke);padding:18px;border-radius:17px;box-shadow:0 4px 14px #17273f0b;display:grid;gap:10px;align-content:start;min-width:0}
+.stitch-cash-inspector h3{font-size:21px;letter-spacing:-.3px;margin:0}.stitch-cash-inspector p{margin:0;font-size:11px;color:var(--ui-muted);line-height:1.5}
+.stitch-cash-inspector h4{margin:8px 0 0;font-size:12px;color:var(--ui-text)}
+.stitch-cash-inspector-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stitch-cash-inspector-top>span{font-size:10px;color:var(--ui-blue);font-weight:850}
+.stitch-cash-inspector-top>strong{border-radius:10px;padding:6px 9px;background:#e1f0ff;color:#225f96;font-size:10px}
+.stitch-cash-inspector-pet{display:flex;align-items:center;gap:8px;border-radius:10px;padding:10px;background:#e9faf3;color:#11754c;font-size:11px}
+.stitch-cash-inspector-items{padding:10px;background:var(--ui-surface-alt);border-radius:12px;display:grid;gap:10px}
+.stitch-cash-inspector-items>div,.stitch-cash-inspector-line{display:flex;justify-content:space-between;gap:9px;align-items:flex-start;font-size:11px}
+.stitch-cash-inspector-items>div span{flex:1}.stitch-cash-inspector-items b{white-space:nowrap}
+.stitch-cash-inspector-line{padding:7px 2px;border-bottom:1px solid var(--ui-stroke);color:var(--ui-muted)}
+.stitch-cash-inspector-line b{color:var(--ui-text)}
+.stitch-cash-inspector-line.highlight{color:var(--ui-text);font-size:13px;font-weight:850;border:0}
+.stitch-cash-inspector-line.highlight strong{font-size:20px}
+.stitch-cash-delivery{display:flex;gap:9px;padding:12px;border-radius:11px;background:#edf5ff;color:#285a83;font-size:11px}
+.stitch-cash-delivery>div{display:grid;gap:4px}
+.stitch-cash-empty{font-size:12px;color:var(--ui-muted);padding:30px 0}
+
+/* Central de banho e tosa: baias com estado inequívoco e detalhes à direita */
+.stitch-workspace .bath-central{color:var(--ui-text)}
+.stitch-workspace .bath-heading{margin-bottom:13px}
+.stitch-workspace .bath-heading h2{font-size:21px;margin:0 0 5px}
+.stitch-workspace .bath-heading p{font-size:11px;color:var(--ui-muted)}
+.stitch-workspace .bath-actions .bath-btn{min-height:38px;padding:9px 11px;border-radius:10px;font-size:11px}
+.stitch-workspace .bath-stats{gap:9px;margin-bottom:13px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stitch-workspace .bath-stats>div{background:var(--ui-surface);padding:10px 12px;border-radius:14px;border-color:var(--ui-stroke)}
+.stitch-workspace .bath-stats strong{font-size:22px}
+.stitch-workspace .bath-layout{grid-template-columns:minmax(340px,1.1fr) minmax(360px,1fr);gap:12px;align-items:start}
+.stitch-workspace .bath-bays,.stitch-workspace .bath-panel{background:var(--ui-surface);border:1px solid var(--ui-stroke);border-radius:18px;padding:16px}
+.stitch-workspace .bath-grid{gap:10px}
+.stitch-workspace .bath-bay{min-height:155px;border-radius:14px;padding:13px;gap:8px;box-shadow:0 3px 11px #12243b0b}
+.stitch-workspace .bath-baytop{font-size:12px;letter-spacing:0;color:var(--ui-text)}
+.stitch-bay-identity{display:flex;align-items:center;gap:10px}
+.stitch-bay-avatar{display:grid;place-items:center;width:45px;height:45px;border-radius:12px;flex:none;background:#ffe0ea;color:#a84a7b}
+.stitch-workspace .bath-bay .stitch-bay-identity strong{font-size:17px;color:var(--ui-text)}
+.stitch-workspace .bath-bay small{font-size:11px;color:#5b6e83}
+.stitch-workspace .bath-state{font-size:10px;font-weight:800;margin-top:auto}
+.stitch-workspace .bath-ready{background:#e3f9ec;border:1.5px solid #30a96b}
+.stitch-workspace .bath-in_progress{background:#fff2e5;border:1.5px solid #e6aa61}
+.stitch-workspace .bath-waiting{background:#e5f0ff;border:1.5px solid #91baf0}
+.stitch-workspace .bath-free{background:var(--ui-surface-alt);border:1.5px dashed #bdcadb}
+.stitch-workspace .bath-detail{top:0;max-height:calc(100vh - 155px)}
+.stitch-workspace .bath-detailtop h3{font-size:22px;color:var(--ui-text)}
+.stitch-workspace .bath-detailtop p{color:var(--ui-muted)}
+.stitch-workspace .bath-care{background:#fce8e8;color:#9b3640;border:1px solid #f1bbbf}
+.stitch-workspace .bath-payment-summary{background:#e2f8f1;border-color:#a9e2d3;color:#17684f}
+.stitch-workspace .bath-payment-summary>div:not(.bath-payment-total){padding:7px 0;border-bottom:1px solid #bbe5d5}
+.stitch-workspace .bath-steps .bath-btn{min-height:43px;border-radius:11px}
+.stitch-workspace .bath-form input,.stitch-workspace .bath-form select,.stitch-workspace .bath-strip select{border-color:var(--ui-stroke);background:var(--ui-surface-alt);color:var(--ui-text)}
+
+/* Entregas e recebimentos: filtro + lista à esquerda / detalhes à direita */
+.stitch-workspace .delivery-page{padding:0 0 22px;color:var(--ui-text)}
+.stitch-workspace .delivery-head{margin-bottom:12px}
+.stitch-workspace .delivery-head h2{font-size:20px}
+.stitch-workspace .delivery-head p{font-size:11px;color:var(--ui-muted)}
+.stitch-workspace .delivery-stats{gap:9px;margin-bottom:11px}
+.stitch-workspace .delivery-stats>div{background:var(--ui-surface);border:1px solid var(--ui-stroke);padding:12px 14px;border-radius:13px;gap:3px}
+.stitch-workspace .delivery-stats strong{font-size:22px;color:var(--ui-text)}
+.stitch-workspace .delivery-stats small{color:var(--ui-muted)}
+.stitch-delivery-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.stitch-delivery-filters button{border:1px solid var(--ui-stroke);background:var(--ui-surface);color:var(--ui-text);padding:9px 13px;border-radius:99px;font-size:11px;font-weight:750}
+.stitch-delivery-filters button.active{background:#ae477b;border-color:#ae477b;color:white}
+.stitch-workspace .delivery-cols{display:flex;flex-direction:column;gap:11px;align-items:stretch}
+.delivery-new-wrap{order:1;border-radius:13px;overflow:hidden;background:var(--ui-surface);border:1px solid var(--ui-stroke);margin-top:5px}
+.delivery-new-wrap>summary{cursor:pointer;font-weight:800;font-size:12px;color:var(--ui-blue);padding:12px 16px;display:flex;gap:8px;align-items:center;list-style:none}
+.delivery-new-wrap>summary::-webkit-details-marker{display:none}
+.stitch-workspace .delivery-new-wrap>.delivery-create{border:0;border-top:1px solid var(--ui-stroke);box-shadow:none;border-radius:0;padding:15px}
+.stitch-workspace .delivery-tracking{order:0;display:grid;grid-template-columns:minmax(270px,.8fr) minmax(360px,1.2fr);gap:10px 14px;align-items:start;padding:15px;background:transparent;border:0;box-shadow:none}
+.stitch-workspace .delivery-tracking>h3,.stitch-workspace .delivery-tracking>p{grid-column:1/-1;margin:0}
+.stitch-workspace .delivery-tracking .delivery-list{grid-column:1;grid-row:2;display:grid;align-content:start;gap:10px}
+.stitch-workspace .delivery-tracking .delivery-selected-info{grid-column:2;grid-row:2;background:var(--ui-surface);border:1px solid var(--ui-stroke);padding:18px;border-radius:17px;margin:0;min-width:0;box-shadow:0 3px 13px #192b410b}
+.stitch-workspace .delivery-order{padding:14px;background:var(--ui-surface);border:1px solid var(--ui-stroke);border-radius:14px;color:var(--ui-text);box-shadow:0 3px 9px #13233b08}
+.stitch-workspace .delivery-order small{color:var(--ui-muted);font-size:10px}
+.stitch-workspace .delivery-order b{font-size:12px}
+.stitch-workspace .delivery-order.delivery-selected{border:2px solid #b7467a;background:#fff8fc;padding:13px}
+.stitch-workspace .delivery-selected-info h3{font-size:17px;color:var(--ui-text)}
+.stitch-workspace .delivery-selected-info p{font-size:11px;color:var(--ui-muted);line-height:1.4}
+.stitch-workspace .delivery-row,.stitch-workspace .delivery-added{font-size:12px;color:var(--ui-text);border-color:var(--ui-stroke)}
+.stitch-workspace .delivery-total{font-size:17px;color:var(--ui-green);border-top:1px solid var(--ui-stroke);margin-top:10px}
+.stitch-workspace .delivery-payment{background:#e8f9ee;border:1px solid #abdec6;padding:14px;border-radius:15px}
+.stitch-workspace .delivery-payment p{color:#276448}
+.stitch-workspace .delivery-card label{color:var(--ui-text)}
+.stitch-workspace .delivery-card input,.stitch-workspace .delivery-card select{background:var(--ui-surface-alt);border-color:var(--ui-stroke);color:var(--ui-text)}
+.stitch-workspace .delivery-cash{background:#f0fff6}
+.stitch-workspace .delivery-card .delivery-cash>input{background:#fff;color:#16543c}
+.stitch-workspace .delivery-change{background:#d4f5e2}
+.stitch-workspace .delivery-payment>.delivery-wide{background:#07764b;border-radius:12px!important;font-weight:850}
+
+/* Modo escuro no Desktop autenticado. Login permanece independente. */
+.stitch-workspace.stitch-dark {
+ --ui-bg:#081424;--ui-surface:#112237;--ui-surface-alt:#192d44;
+ --ui-stroke:#2d435d;--ui-text:#f0f5fc;--ui-muted:#b6c5d8;
+ --ui-pink:#dc75a7;--ui-blue:#89c5f5;--ui-green:#7ae7b7;
+}
+.stitch-dark .sidebar,.stitch-dark .topbar,.stitch-dark .panel,.stitch-dark .bath-panel,.stitch-dark .bath-bays,.stitch-dark .cash-hub-list,.stitch-dark .delivery-card{color:var(--ui-text)}
+.stitch-dark .stitch-nav .nav.active{background:#95275f;color:#fff}
+.stitch-dark .stitch-nav .nav.active svg{color:#fff}
+.stitch-dark .stitch-sidebar-cash.is-open{background:#0e513c;color:#d2fdec}
+.stitch-dark .stitch-workspace .nav:hover,.stitch-dark .stitch-product:hover{background:#1d3449}
+.stitch-dark .pillgreen{background:#13523e;color:#b5ffe2}
+.stitch-dark .pillgray{background:#283953;color:#d3dfed}
+.stitch-dark .stitch-categories button.active,.stitch-dark .stitch-delivery-filters button.active{background:#af427e;color:white}
+.stitch-dark .stitch-ready{background:#123f41;border-color:#30756b;color:#e1fdf9}
+.stitch-dark .stitch-ready-pet{background:#193747;border-color:#386978}
+.stitch-dark .stitch-ready-pet .stitch-ready-price{background:#046e4c;color:#fff}
+.stitch-dark .stitch-product-icon,.stitch-dark .stitch-bay-avatar{background:#46304d;color:#f6b5db}
+.stitch-dark .stitch-product:hover:not(:disabled){background:#193249;border-color:#aa6b8b}
+.stitch-dark .stitch-product-foot>span{background:#7cbaf0;color:#081729}
+.stitch-dark .stitch-cart-item.service-item,.stitch-dark .stitch-cash-inspector-pet{background:#124a41;border-color:#216b62;color:#dcfff4}
+.stitch-dark .stitch-grand-total{background:#1b3046}
+.stitch-dark .stitch-payment .paymentbuttons button.selected{background:#104c3b;color:#c7ffe8;border-color:#46d89b}
+.stitch-dark .stitch-cash-change{background:#115140;color:#d4ffed}
+.stitch-dark .cash-hub-kpi.green,.stitch-dark .cash-hub-status{background:#0f4739;color:#d0ffeb;border-color:#266a57}
+.stitch-dark .cash-hub-kpi.blue{background:#143c63;color:#d7eeff;border-color:#255e88}
+.stitch-dark .cash-hub-kpi.amber{background:#543b20;color:#ffe6c5;border-color:#795a36}
+.stitch-dark .cash-hub-tabs button.active{background:#b7467a;color:white}
+.stitch-dark .cash-hub-row-button:hover{background:#20354b}
+.stitch-dark .stitch-cash-inspector-top>strong{background:#25496c;color:#c8e7ff}
+.stitch-dark .stitch-cash-delivery{background:#1c3b58;color:#d1e9fa}
+.stitch-dark .bath-waiting{background:#183756;border-color:#4579ad;color:#ecf4ff}
+.stitch-dark .bath-in_progress{background:#4e361f;border-color:#bd8746;color:#fff2dd}
+.stitch-dark .bath-ready{background:#17483a;border-color:#34866a;color:#e3fff2}
+.stitch-dark .bath-free{background:#1b2c40;border-color:#4b6179;color:#dfebf6}
+.stitch-dark .bath-bay small{color:#d6e4f1}
+.stitch-dark .bath-badges span{background:#26365c;color:#d0e8ff}
+.stitch-dark .bath-chips span{background:#174e3b;color:#ceffe7}
+.stitch-dark .bath-care{background:#4e2633;color:#ffe2e5;border-color:#7e4150}
+.stitch-dark .bath-payment-summary{background:#154537;color:#c9ffe7;border-color:#326f5d}
+.stitch-dark .bath-payment-summary>div:not(.bath-payment-total){border-color:#3b7661}
+.stitch-dark .bath-detailtop p,.stitch-dark .bath-heading p,.stitch-dark .bath-form small{color:var(--ui-muted)}
+.stitch-dark .bath-btn.bath-outline{background:#20344b;border-color:#36506b;color:#e5f0ff}
+.stitch-dark .delivery-stats>div,.stitch-dark .delivery-new-wrap,.stitch-dark .delivery-selected-info{background:var(--ui-surface)}
+.stitch-dark .delivery-order.delivery-selected{background:#322439;border-color:#be5185}
+.stitch-dark .delivery-payment{background:#174536;border-color:#306e53;color:#e4fff0}
+.stitch-dark .delivery-payment p{color:#c0ead6}
+.stitch-dark .delivery-edit{background:#193956;border-color:#406884}
+.stitch-dark .delivery-paid,.stitch-dark .delivery-notice{background:#194b3b;color:#ccffe7;border-color:#32785c}
+
+@media(max-width:1280px){
+ .stitch-workspace .stitch-salesgrid{grid-template-columns:minmax(310px,1.14fr) minmax(310px,.9fr)}
+ .stitch-products-grid{grid-template-columns:1fr}
+ .stitch-ready-grid{grid-template-columns:1fr}
+ .stitch-cash-received{grid-template-columns:1fr 1fr}.stitch-cash-change{grid-column:1/-1}
+ .stitch-workspace .bath-layout{grid-template-columns:minmax(310px,1fr) minmax(325px,1fr)}
+}
+@media(max-width:1100px){
+ .stitch-workspace .sidebar{width:172px;min-width:172px;padding-inline:9px}
+ .stitch-workspace .sidebar .logo strong{font-size:13px}
+ .stitch-workspace .stitch-nav .nav{font-size:11px;padding:12px 8px}
+ .stitch-workspace .stitch-salesgrid{grid-template-columns:minmax(275px,1fr) minmax(310px,1fr)}
+ .stitch-workspace .cash-hub-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stitch-sales-detail-layout{grid-template-columns:1fr}
+ .stitch-workspace .delivery-tracking{grid-template-columns: minmax(240px,.8fr) minmax(300px,1.2fr)}
+}
+@media(max-width:900px){
+ .stitch-workspace{height:auto;min-height:100vh;overflow:auto}
+ .stitch-workspace>main{height:auto;min-height:100vh;overflow:visible}
+ .stitch-workspace .mainbody{overflow:visible}
+ .stitch-workspace .stitch-salesgrid{grid-template-columns:1fr}
+ .stitch-workspace .stitch-salesgrid>.panel{height:auto;min-height:360px}
+ .stitch-workspace .stitch-checkout{min-height:390px}
+ .stitch-workspace .bath-layout,.stitch-workspace .delivery-tracking{grid-template-columns:1fr}
+ .stitch-workspace .delivery-tracking .delivery-list,.stitch-workspace .delivery-tracking .delivery-selected-info{grid-column:1;grid-row:auto}
+ .stitch-workspace .bath-detail{position:static;max-height:none}
+}
+@media(max-height:750px){
+ .stitch-workspace .topbar{min-height:60px}
+ .stitch-workspace .mainbody{padding:9px}
+ .stitch-pos-search{min-height:44px;margin-top:9px}
+ .stitch-ready{padding:10px;margin-bottom:7px}
+ .stitch-workspace .stitch-cart-heading{padding:10px}
+ .stitch-workspace .stitch-finalize>.primary{min-height:44px}
+ .stitch-workspace .stitch-payment .paymentbuttons button{min-height:44px;padding:6px}
+}
+
+/* Etapa 20.22 — Configuração automática das baias */
+.bath-settings-trigger{white-space:nowrap}
+.bath-settings-modal{width:min(480px,calc(100vw - 36px));gap:16px}
+.bath-settings-modal .bath-modalhead h3{display:flex;align-items:center;gap:10px;font-size:22px}
+.bath-settings-intro{font-size:13px;line-height:1.65;color:#617187;margin:0}
+.bath-settings-modal label{font-size:13px;font-weight:750;gap:9px}
+.bath-settings-modal input[type=number]{font-size:24px;font-weight:750;padding:14px 16px;max-width:230px;font-variant-numeric:tabular-nums}
+.bath-settings-preview{display:flex;gap:13px;align-items:center;background:#eaf8f3;border:1px solid #bfe7d5;border-radius:14px;padding:14px;color:#167e59}
+.bath-settings-preview>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bath-settings-preview strong{font-size:15px}
+.bath-settings-preview small{font-size:11px;line-height:1.5;color:#3d7262}
+.bath-settings-error{background:#fff0f0;border:1px solid #f1b5b5;color:#a23030;border-radius:12px;padding:12px;font-size:12px;line-height:1.55;margin:0}
+.bath-settings-warning{background:#fff4df;border:1px solid #e9c894;color:#8f5e18;border-radius:12px;padding:12px;font-size:12px;line-height:1.55;margin:0}
+.stitch-dark .bath-settings-modal{background:#16263a;color:#eaf2ff;border:1px solid #37516c}
+.stitch-dark .bath-settings-modal h3{color:#eaf2ff}
+.stitch-dark .bath-settings-intro,.stitch-dark .bath-settings-modal label{color:#c4d6e8}
+.stitch-dark .bath-settings-modal input[type=number]{background:#1e344d;color:#f5faff;border:1px solid #4b647b}
+.stitch-dark .bath-settings-preview{background:#173b34;border-color:#387463;color:#b8f5d6}
+.stitch-dark .bath-settings-preview small{color:#b3d6c7}
+.stitch-dark .bath-settings-error{background:#54242c;border-color:#9c4b58;color:#ffe0e5}
+.stitch-dark .bath-settings-warning{background:#463920;border-color:#987238;color:#ffe5b1}
+.stitch-dark .bath-settings-modal .bath-icon{background:#233c55;border-color:#42617b;color:#f4f9ff}
+
+
+/* ETAPA 20.22.1 — Contraste acessível dos selos das baias.
+   A classe .stitch-dark é aplicada ao MESMO elemento .stitch-workspace. */
+.stitch-workspace .bath-free .bath-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  background: #ddf7e9;
+  color: #155c3e;
+  border: 1px solid #94d9b3;
+  font-weight: 800;
+}
+.stitch-workspace.stitch-dark .bath-state {
+  border: 1px solid #4a6580;
+  background: #283b53;
+  color: #f0f6ff;
+  box-shadow: none;
+}
+.stitch-workspace.stitch-dark .bath-free .bath-state {
+  background: #164c38;
+  border-color: #378d6b;
+  color: #e0ffec;
+}
+.stitch-workspace.stitch-dark .bath-waiting .bath-state {
+  background: #203c60;
+  border-color: #477aa8;
+  color: #e1f0ff;
+}
+.stitch-workspace.stitch-dark .bath-in_progress .bath-state {
+  background: #563d23;
+  border-color: #977444;
+  color: #ffe7b4;
+}
+.stitch-workspace.stitch-dark .bath-ready .bath-state {
+  background: #17513b;
+  border-color: #379c72;
+  color: #d9ffeb;
+}
+
+/* Fofuxos - logotipo oficial - Etapa 20.27 */
+.logoicon img,.stitch-login-brand-icon img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}

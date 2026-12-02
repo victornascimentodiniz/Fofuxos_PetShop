@@ -1,3 +1,4 @@
+import '../styles/bath-services-dark.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Droplets, RefreshCw, Save, Scissors, PawPrint } from 'lucide-react'
@@ -89,7 +90,7 @@ export default function BathServices() {
     } catch (err) { setError(getApiError(err)) }
     finally { setSaving(false) }
   }
-  return <div style={{ padding: '28px clamp(16px,3vw,40px)', maxWidth: 1360, margin: 'auto', color: 'inherit' }}>
+  return <div className="bath-services-page" style={{ padding: '28px clamp(16px,3vw,40px)', maxWidth: 1360, margin: 'auto', color: 'inherit' }}>
     <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 18, marginBottom: 24 }}>
       <div><div style={{ fontWeight: 800, letterSpacing: 2, fontSize: 11, color: '#AD4679' }}>FOFUXOS · ATENDIMENTOS</div>
         <h1 style={{ fontSize: 30, fontWeight: 850, margin: '6px 0' }}>Montagem de serviços</h1>

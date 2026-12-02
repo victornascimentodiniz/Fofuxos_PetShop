@@ -7,7 +7,6 @@ import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 
 import {
-  PawPrint,
   UserRound,
   LockKeyhole,
   Eye,
@@ -53,17 +52,17 @@ export default function Login() {
     setSubmitting(true)
 
     try {
-      const user = await login({
+      // Autentica o usuário sem declarar variável desnecessária.
+      await login({
         username: username.trim().toLowerCase(),
         password,
       })
 
       setPassword('')
 
-      navigate(
-        user.role === 'OPERATOR' ? '/caixa' : '/',
-        { replace: true }
-      )
+      // Redireciona para a página inicial do Gerencial Web.
+      navigate('/', { replace: true })
+
     } catch (error) {
       if (axios.isAxiosError(error)) {
         const status = error.response?.status
@@ -105,11 +104,7 @@ export default function Login() {
 
           <div className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-3xl bg-brand-secondary/10">
 
-            <PawPrint
-              size={68}
-              strokeWidth={1.6}
-              className="text-brand-secondary"
-            />
+            <img src="/fofuxos-simbolo.png" alt="Símbolo oficial Fofuxos" className="h-20 w-20 rounded-2xl object-cover" />
 
           </div>
 
@@ -147,10 +142,7 @@ export default function Login() {
 
           <div className="mb-10 text-center lg:hidden">
 
-            <PawPrint
-              size={48}
-              className="mx-auto mb-3 text-brand-secondary"
-            />
+            <img src="/fofuxos-simbolo.png" alt="Símbolo oficial Fofuxos" className="mx-auto mb-3 h-14 w-14 rounded-xl object-cover" />
 
             <h1 className="text-3xl font-bold text-brand-primary">
               Fofuxos

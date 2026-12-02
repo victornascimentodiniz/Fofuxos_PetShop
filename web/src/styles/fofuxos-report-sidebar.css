@@ -1,0 +1,12 @@
+/* Etapa 20.26: relatórios na sidebar principal, sem segundo menu interno. */
+.fx-side-reports { margin: 4px 0 12px 8px; border-left: 1px solid rgba(255,255,255,.20); padding-left: 8px; }
+.fx-side-reports-toggle,.fx-side-report-group-button { border: 0; background: transparent; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 8px; border-radius: 9px; font-weight: 650; font-size: 12px; line-height: 1.25; color: #dbe2ef; text-align: left; cursor: pointer; }
+.fx-side-reports-toggle { color: #edbdd5; font-size: 11px; letter-spacing: .02em; }
+.fx-side-reports-toggle:hover,.fx-side-report-group-button:hover { background: rgba(255,255,255,.09); color: #fff; }
+.fx-side-report-children { border-left: 1px solid rgba(255,255,255,.17); margin-left: 9px; padding-left: 7px; }
+.fx-side-report-sales { color: #eac4d7; }
+.fx-side-report-link { position: relative; display: block; padding: 9px 9px 9px 14px; font-size: 11px; line-height: 1.35; color: #c5cfe0; text-decoration: none; border-radius: 8px; overflow-wrap: anywhere; }
+.fx-side-report-link::before { content: ''; position: absolute; left: 3px; top: 50%; transform: translateY(-50%); width: 4px; height: 4px; border-radius: 50%; background: #8ca1b9; }
+.fx-side-report-link:hover { background: rgba(255,255,255,.10); color: white; }
+.fx-side-report-link.is-active { background: #ac4277; color: white; font-weight: 800; }
+.fx-side-report-link.is-active::before { background: #fff; }

@@ -51,6 +51,7 @@ import { StockModule } from './stock/stock.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { ReportsModule } from './management-reports/reports.module';
+import { AnalyticsReportsModule } from './analytics-reports/analytics-reports.module';
 
 // ============================================
 // PDV - CAIXA E VENDAS
@@ -100,6 +101,7 @@ import { BathModule } from './bath/bath.module';
     SuppliersModule,
     PurchasesModule,
     ReportsModule,
+    AnalyticsReportsModule,
 
     // PDV - CAIXA E VENDAS
     PosModule,

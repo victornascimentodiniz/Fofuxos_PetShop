@@ -30,9 +30,9 @@ export class BathController {
   @Get('ready') @RequirePermissions('pos.access', 'pos.sell')
   ready() { return this.bathService.readyForCheckout(); }
 
-  @Post('bays') @RequirePermissions('pos.access')
-  addBay(@Body() data: { number: number; name?: string }, @Req() req: AuthenticatedRequest) {
-    return this.bathService.addBay(data, req.user.id, req.ip);
+  @Post('bays/configure') @RequirePermissions('pos.access')
+  configureBays(@Body() data: { count: number }, @Req() req: AuthenticatedRequest) {
+    return this.bathService.configureBays(data, req.user.id, req.ip);
   }
 
   @Get('pets') @RequirePermissions('pos.access')

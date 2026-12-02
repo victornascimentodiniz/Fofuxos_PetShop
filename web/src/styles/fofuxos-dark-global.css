@@ -1,0 +1,292 @@
+/*
+ * Fofuxos Gestão WEB | Etapa 20.23
+ * Correção de contrastes para componentes próprios/legados.
+ * Aplicável SOMENTE quando o tema escuro está ativo em <html class="dark">.
+ * Deve ser importado DEPOIS de fofuxos-design-system.css.
+ * Sem mudanças em JSX, comportamentos, permissões ou dados.
+ */
+
+html.dark {
+  --fx-night-bg: #101722;
+  --fx-night-panel: #1b2939;
+  --fx-night-panel-alt: #172433;
+  --fx-night-panel-hover: #283b50;
+  --fx-night-border: #405169;
+  --fx-night-text: #eff5fb;
+  --fx-night-muted: #bccad9;
+  --fx-night-quiet: #9fb2c7;
+  color-scheme: dark;
+}
+
+/* O design-system aplica texto claro, mas alguns estilos legados recolocam fundos brancos. */
+html.dark .fofuxos-workspace,
+html.dark .catalog-page,
+html.dark .products-page,
+html.dark .supplier-page,
+html.dark .stock-page,
+html.dark .purchase-page,
+html.dark .product-conversions-page,
+html.dark .audit-page {
+  color: var(--fx-night-text);
+}
+html.dark .fofuxos-workspace {
+  --fx-surface: var(--fx-night-panel);
+  --fx-ink: var(--fx-night-text);
+  --fx-soft: var(--fx-night-panel-alt);
+  --fx-muted: var(--fx-night-muted);
+  --fx-line: var(--fx-night-border);
+}
+
+/* Produtos, Categorias e Marcas: corrigir o painel grande que permanecia BRANCO. */
+html.dark :is(.catalog-page,.products-page) {
+  --catalog-dark: var(--fx-night-text);
+  --catalog-muted: var(--fx-night-muted);
+  --catalog-border: var(--fx-night-border);
+  --product-dark: var(--fx-night-text);
+  --product-muted: var(--fx-night-muted);
+  --product-border: var(--fx-night-border);
+}
+html.dark :is(.catalog-page,.products-page) :is(
+  .catalog-table-card,
+  .catalog-stat-card,
+  .catalog-modal,
+  .catalog-form-note,
+  .product-stat,
+  .product-modal,
+  .product-form-section,
+  .product-sale-option,
+  .product-shortcuts a,
+  .product-pagination button,
+  .catalog-row-actions button,
+  .catalog-button-secondary
+) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(
+  .catalog-table-heading,.product-list-heading,.catalog-table-footer,
+  .product-modal-footer,.catalog-modal-title,.product-modal-heading
+) {
+  background-color: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(
+  .catalog-table-heading h2,.product-list-heading h2,
+  .catalog-modal-title h2,.product-modal-heading h2,
+  .product-section-title h3,.catalog-empty h3,
+  .product-stat strong,.product-price,.product-sale-option strong,
+  .product-checkbox strong,.catalog-item-info strong
+) { color: var(--fx-night-text) !important; }
+html.dark :is(.catalog-page,.products-page) :is(
+  .catalog-heading p,.catalog-table-heading p,.product-list-heading p,
+  .product-stat span,.product-stat small,.catalog-stat-card span,
+  .catalog-stat-card small,.catalog-modal-title p,.product-modal-heading p,
+  .product-section-title p,.catalog-muted,.product-muted,
+  .product-unit,.product-sale-option small,.product-checkbox span,
+  .product-help,.catalog-item-info>span,.catalog-table-footer,
+  .catalog-form-field small,.catalog-form-note,.catalog-product-count,
+  .product-pagination,.catalog-tab
+) { color: var(--fx-night-muted) !important; }
+html.dark :is(.catalog-page,.products-page) :is(.catalog-table,.product-table) th,
+html.dark :is(.catalog-page,.products-page) :is(.catalog-table,.product-table) thead {
+  background: var(--fx-night-panel-alt) !important;
+  color: var(--fx-night-muted) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-table,.product-table) td {
+  color: var(--fx-night-text);
+  border-color: var(--fx-night-border) !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-table,.product-table) tbody tr:hover {
+  background: var(--fx-night-panel-hover) !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-icon-pink,.product-color-pink,.product-modal-icon,.catalog-item-icon) {
+  background: #4b2a41 !important; color: #ffb9da !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-icon-green,.product-color-green,.catalog-success-icon) {
+  background: #1d4b40 !important; color: #a0eed5 !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-icon-gray,.product-color-blue) {
+  background: #263f59 !important; color: #add5ff !important;
+}
+html.dark :is(.catalog-page,.products-page) .product-color-orange {
+  background: #4b3823 !important; color: #ffd49e !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-status-active,.product-status-active) {
+  background: #1b4939 !important; color: #acf2d2 !important;
+}
+html.dark :is(.catalog-page,.products-page) :is(.catalog-status-inactive,.product-status-inactive) {
+  background: #303e51 !important; color: #d1dcec !important;
+}
+html.dark :is(.catalog-page,.products-page) .products-page .product-sale-option.selected,
+html.dark .products-page .product-sale-option.selected {
+  background: #4a3046 !important; color: #ffd3e9 !important;
+  border-color: #b76e96 !important;
+}
+html.dark .catalog-page .catalog-button-primary,
+html.dark .products-page .catalog-button-primary {
+  background: #ad4679 !important; color: #fff !important; border-color: #ad4679 !important;
+}
+
+/* Campos de busca, filtros e edição, incluindo modais montados fora do workspace. */
+html.dark :is(.catalog-page,.products-page,.supplier-page,.stock-page,.product-conversions-page) :is(
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea
+),
+html.dark :is(.product-modal,.catalog-modal,.supplier-modal,.stock-modal,.conversion-modal) :is(
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea
+) {
+  background: var(--fx-night-panel-alt) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+  caret-color: #ffc7e1;
+}
+html.dark :is(.catalog-page,.products-page,.supplier-page,.stock-page,.product-conversions-page) :is(input,textarea)::placeholder,
+html.dark :is(.product-modal,.catalog-modal,.supplier-modal,.stock-modal,.conversion-modal) :is(input,textarea)::placeholder {
+  color: var(--fx-night-quiet) !important;
+  opacity: 1;
+}
+html.dark :is(.products-page,.catalog-page,.supplier-page,.stock-page,.product-conversions-page) :is(
+  .catalog-form-field label,.product-field,.supplier-field,.conversion-field
+) { color: var(--fx-night-text) !important; }
+
+/* Estoque e conversão/fracionamento. */
+html.dark :is(.stock-page,.product-conversions-page) :is(
+  .stock-heading,.stock-panel,.stock-stat,.stock-modal,.stock-current,.stock-preview,
+  .stock-conversion-info,.stock-table-wrap,.stock-btn-outline,
+  .stock-actions button,.stock-pagination button,.conversion-modal,
+  .conversion-section,.conversion-search,.conversion-option,
+  .conversion-status-area,.conversion-footer,.conversion-secondary,
+  .conversion-field input,.conversion-field textarea
+) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark :is(.stock-page,.product-conversions-page) :is(
+  .stock-heading p,.stock-panel-top p,.stock-stat span,.stock-product small,
+  .conversion-heading p,.conversion-section>p,.conversion-product-info span,
+  .conversion-product-info small,.conversion-empty,.conversion-unit,
+  .conversion-cost span,.conversion-cost small,.conversion-status-area p
+) { color: var(--fx-night-muted) !important; }
+html.dark .product-conversions-page :is(.conversion-heading h2,.conversion-section h3,.conversion-product-info strong,.conversion-status-area strong) {
+  color: var(--fx-night-text) !important;
+}
+html.dark :is(.stock-page,.product-conversions-page) :is(.stock-table-wrap th,.conversion-unit) {
+  background: var(--fx-night-panel-alt) !important;
+  color: var(--fx-night-muted) !important;
+}
+
+/* Fornecedores. */
+html.dark .supplier-page {
+  --supplier-dark: var(--fx-night-text);
+  --supplier-muted: var(--fx-night-muted);
+  --supplier-border: var(--fx-night-border);
+}
+html.dark .supplier-page :is(
+  .supplier-page-header,.supplier-card,.supplier-summary,.supplier-panel,
+  .supplier-modal,.supplier-search,.supplier-filters select,
+  .supplier-btn-secondary,.supplier-actions button,.supplier-pagination button,
+  .supplier-icon-btn,.supplier-confirm
+) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark .supplier-page :is(.supplier-summary strong,.supplier-name strong,.supplier-pagination strong,.supplier-empty h3,.supplier-modal-header h2) {
+  color: var(--fx-night-text) !important;
+}
+html.dark .supplier-page :is(
+  .supplier-page-header p,.supplier-card-title p,.supplier-summary span,.supplier-summary small,
+  .supplier-name small,.supplier-details span,.supplier-pagination,.supplier-empty,
+  .supplier-actions span,.supplier-modal-header p,.supplier-field,.supplier-confirm p,.supplier-confirm small
+) { color: var(--fx-night-muted) !important; }
+html.dark .supplier-page .supplier-table th { background: var(--fx-night-panel-alt) !important; color: var(--fx-night-muted) !important; }
+html.dark .supplier-page .supplier-table td { border-color: var(--fx-night-border) !important; }
+html.dark .supplier-page .supplier-status-active { background:#1b4939 !important; color:#acf2d2 !important; }
+html.dark .supplier-page .supplier-status-inactive { background:#303e51 !important; color:#d1dcec !important; }
+
+/* Compras e recebimentos: cards, resumo e estados de compra. */
+html.dark .fofuxos-workspace :is(.fx-purchases,.purchase-page) :is(
+  .purchase-card,.purchase-head,.purchase-list-head,.purchase-panel,.purchase-summary,
+  .purchase-table-wrap,.purchase-form,.purchase-modal
+) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark .fofuxos-workspace :is(.fx-purchases,.purchase-page) :is(.purchase-list-head,.purchase-table-wrap th) {
+  background: var(--fx-night-panel-alt) !important;
+}
+html.dark .fofuxos-workspace .fx-purchases .purchase-card:hover {
+  background: var(--fx-night-panel-hover) !important;
+}
+
+/* Financeiro e relatórios financeiros. Preserva cores semânticas dos indicadores. */
+html.dark .finance :is(.finance-card:not(.finance-metric),.finance-modal,.finance-btn:not(.finance-primary),.finance-input) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark .finance :is(.finance-label,.finance table th) { color: var(--fx-night-muted) !important; }
+html.dark .finance table :is(th,td) { border-color: var(--fx-night-border) !important; }
+html.dark .finance table thead { background: var(--fx-night-panel-alt) !important; }
+html.dark .finance .finance-primary { background: #ad4679 !important; color: #fff !important; }
+
+/* Auditoria tem variáveis próprias; garantir tons e modais no escuro. */
+html.dark .audit-page {
+  --aud-bg: var(--fx-night-panel);
+  --aud-border: var(--fx-night-border);
+  --aud-text: var(--fx-night-text);
+  --aud-muted: var(--fx-night-muted);
+}
+html.dark :is(.audit-page .audit-panel,.audit-page .audit-stat,.audit-dialog) {
+  background: var(--fx-night-panel) !important;
+  color: var(--fx-night-text) !important;
+  border-color: var(--fx-night-border) !important;
+}
+html.dark .audit-page .audit-results th { background: var(--fx-night-panel-alt) !important; }
+html.dark .audit-page :is(.audit-event strong,.audit-dialog h2,.audit-empty strong) { color: var(--fx-night-text) !important; }
+
+/* Outras telas React/Tailwind (Dashboard, Usuários, Perfis, Relatórios, Ajustes). */
+html.dark .fofuxos-workspace :is(.bg-white,.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100,.bg-zinc-50) {
+  background-color: var(--fx-night-panel) !important;
+  border-color: var(--fx-night-border);
+}
+html.dark .fofuxos-workspace :is(.text-gray-900,.text-gray-800,.text-gray-700,.text-slate-900,.text-slate-800,.text-slate-700,.text-brand-dark) {
+  color: var(--fx-night-text) !important;
+}
+html.dark .fofuxos-workspace :is(.text-gray-600,.text-gray-500,.text-gray-400,.text-slate-600,.text-slate-500,.text-slate-400) {
+  color: var(--fx-night-muted) !important;
+}
+html.dark .fofuxos-workspace table thead { background: var(--fx-night-panel-alt); }
+html.dark .fofuxos-workspace table th { color: var(--fx-night-muted); }
+html.dark .fofuxos-workspace table tbody tr:hover { background: var(--fx-night-panel-hover) !important; }
+html.dark .fofuxos-workspace :is(button,a):focus-visible { outline: 2px solid #e69cc2; outline-offset: 3px; }
+html.dark .fofuxos-workspace :is(input,select,textarea):focus-visible { border-color: #e69cc2 !important; }
+
+/* Marcadores de estado não devem ficar ilegíveis ou perder sua semântica. */
+html.dark :is(.catalog-alert-error,.supplier-alert-error,.purchase-error,.conversion-error,.stock-alert-error) {
+  background: #4a2934 !important; color: #ffc4cc !important; border-color: #905160 !important;
+}
+html.dark :is(.catalog-alert-success,.supplier-alert-success,.purchase-success,.conversion-success,.stock-alert-success) {
+  background: #1c4538 !important; color: #b2f0d4 !important; border-color: #377e66 !important;
+}
+html.dark :is(.product-stock-warning,.stock-pill.warning) { color: #f8d290 !important; }
+html.dark :is(.product-stock-danger,.stock-pill.danger) { color: #ffb4bf !important; }
+html.dark :is(.product-stock-normal,.stock-pill.good) { color: #a4efce !important; }
+
+/* Modal e popovers cujo DOM está fora do workspace. */
+html.dark :is([role="dialog"],[role="alertdialog"]) {
+  color: var(--fx-night-text);
+  border-color: var(--fx-night-border);
+}
+html.dark :is(.catalog-modal,.product-modal,.supplier-modal,.stock-modal,.conversion-modal) :is(h1,h2,h3,strong) {
+  color: var(--fx-night-text);
+}
+
+@media print {
+  /* O navegador continua responsável pelas cores de impressão. */
+  html.dark .fofuxos-workspace { print-color-adjust: economy; }
+}

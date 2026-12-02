@@ -1,0 +1,92 @@
+/*
+ * Fofuxos Gestão | Etapa 20.23.1
+ * Correção PONTUAL da tela /servicos (Montagem de serviços / Banho e Tosa).
+ * Todas as regras visuais ficam restritas ao tema escuro e a BathServices.
+ * O modo claro, a API, preços e formulários não são alterados.
+ *
+ * IMPORTANTE: BathServices.tsx importa este CSS e marca o container raiz
+ * com className="bath-services-page". O instalador faz isso sem reescrever
+ * o componente inteiro, preservando os dados e funcionalidades atuais.
+ */
+
+/* O componente tem estilos inline com var(--surface, #fff) e
+   var(--surface-secondary, #fbf6fa). Sem estas variáveis a tela fica branca. */
+html.dark .bath-services-page {
+  --surface: #1c2939;
+  --surface-secondary: #142233;
+  --border-color: #405169;
+  color: #f0f5fb !important;
+  color-scheme: dark;
+}
+
+/* Textos que devem acompanhar a superfície noturna. */
+html.dark .bath-services-page :is(h1, h2, h3, strong, label, p, small, span) {
+  text-shadow: none;
+}
+
+/* Os painéis usam background:var(--surface) via style inline;
+   declaramos sombras, contornos e botões apenas nesta página. */
+html.dark .bath-services-page > div > :is(nav, section) {
+  border-color: #405169 !important;
+  box-shadow: 0 12px 30px rgba(0, 5, 13, .22) !important;
+}
+
+html.dark .bath-services-page header button {
+  background: #24364b;
+  color: #eef5fd;
+  border-color: #496078 !important;
+}
+html.dark .bath-services-page header button:not(:disabled):hover {
+  background: #304961;
+}
+/* O contorno de hover não interfere na cor rosa do serviço selecionado. */
+html.dark .bath-services-page nav button:not(:disabled):hover {
+  outline: 1px solid #60748c;
+  outline-offset: -1px;
+}
+
+/* Seletores/campos da tabela de preço precisam contrastar com o cartão. */
+html.dark .bath-services-page :is(input, select, textarea) {
+  color: #f0f5fb;
+  border-color: #53667d !important;
+  caret-color: #ffc6df;
+}
+html.dark .bath-services-page input::placeholder {
+  color: #b0c0d2;
+  opacity: 1;
+}
+html.dark .bath-services-page select option {
+  background: #1c2939;
+  color: #f0f5fb;
+}
+html.dark .bath-services-page :is(input, select):focus-visible {
+  outline: 2px solid #eb9fc7;
+  outline-offset: 2px;
+}
+html.dark .bath-services-page :is(input, select):disabled {
+  color: #b7c7d7;
+  opacity: .7;
+}
+
+/* Links no texto de instrução e no cabeçalho. */
+html.dark .bath-services-page a,
+html.dark .bath-services-page > header > div > div:first-child {
+  color: #f9b4d7 !important;
+}
+
+/* Alertas de sucesso/erro da própria tela tinham fundos claros fixos. */
+html.dark .bath-services-page [role="alert"] {
+  background: #4a2a36 !important;
+  color: #ffd0d9 !important;
+  border: 1px solid #925465;
+}
+html.dark .bath-services-page [role="status"] {
+  background: #204537 !important;
+  color: #b8f5d9 !important;
+  border: 1px solid #367961;
+}
+
+/* Ações: reter o verde do botão Salvar, sem deixar outros botões claros. */
+html.dark .bath-services-page button:disabled {
+  cursor: not-allowed;
+}

@@ -110,19 +110,61 @@ export class BathService {
     });
   }
 
-  async addBay(data: { number: number; name?: string }, userId: string, ipAddress?: string) {
-    if (!Number.isInteger(data?.number) || data.number < 1 || data.number > 999) throw new BadRequestException('Número da baia inválido (1 a 999).');
-    if (data.name && (typeof data.name !== 'string' || data.name.length > 80)) throw new BadRequestException('Nome da baia inválido.');
-    try {
-      return await this.db.$transaction(async tx => {
-        const bay = await tx.bathBay.create({ data: { number: data.number, name: data.name?.trim() || null } });
-        await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_BAY_CREATE', entity: 'BathBay', entityId: bay.id, description: `Baia ${bay.number} cadastrada.` } });
-        return bay;
-      });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('Esta baia já existe.');
-      throw e;
+  /**
+   * Configuração única da quantidade de baias físicas.
+   * Mantém os IDs e históricos existentes. Os números são sempre 1..count.
+   * Baias acima do limite são desativadas (nunca excluídas).
+   */
+  async configureBays(data: { count: number }, userId: string, ipAddress?: string) {
+    const count = data?.count;
+    if (!Number.isInteger(count) || count < 1 || count > 999) {
+      throw new BadRequestException('Informe a quantidade de baias entre 1 e 999.');
     }
+    return this.retry(() => this.db.$transaction(async tx => {
+      // Validar ANTES de modificar qualquer registro. Protege pets em atendimento.
+      const beyond = await tx.bathBay.findMany({
+        where: { active: true, number: { gt: count } },
+        select: { id: true, number: true },
+        orderBy: { number: 'asc' },
+      });
+      if (beyond.length) {
+        const inUse = await tx.bathVisit.findFirst({
+          where: { bayId: { in: beyond.map(b => b.id) }, status: { in: occupied } },
+          select: { bay: { select: { number: true } } },
+          orderBy: { createdAt: 'asc' },
+        });
+        if (inUse?.bay) {
+          throw new ConflictException(`Não é possível reduzir: a baia ${String(inUse.bay.number).padStart(2, '0')} possui um pet em atendimento. Libere essa baia primeiro.`);
+        }
+      }
+
+      const current = await tx.bathBay.findMany({
+        where: { number: { lte: count } }, select: { number: true },
+      });
+      const existing = new Set(current.map(b => b.number));
+      const missing = Array.from({ length: count }, (_, i) => i + 1).filter(n => !existing.has(n));
+      if (missing.length) {
+        await tx.bathBay.createMany({ data: missing.map(number => ({ number, active: true })) });
+      }
+      // Reativar baias já existentes e padronizar sem nome editável.
+      await tx.bathBay.updateMany({
+        where: { number: { lte: count } },
+        data: { active: true, name: null },
+      });
+      // Não apagar: atendimentos antigos mantêm a relação com a baia.
+      await tx.bathBay.updateMany({
+        where: { active: true, number: { gt: count } },
+        data: { active: false },
+      });
+      await tx.auditLog.create({ data: {
+        userId, ipAddress, action: 'BATH_BAYS_CONFIGURED', entity: 'BathBay',
+        description: `Quantidade de baias configurada: ${count}. Numeração automática de 1 a ${count}.`,
+      } });
+      return {
+        count,
+        bays: await tx.bathBay.findMany({ where: { active: true }, orderBy: { number: 'asc' } }),
+      };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
   async readyForCheckout() {

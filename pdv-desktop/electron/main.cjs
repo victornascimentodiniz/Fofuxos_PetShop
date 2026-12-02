@@ -29,7 +29,7 @@ const allowed = [
   // Central de Banho e Tosa — Etapa 20.13
   { pattern: /^\/bath\/board$/, methods: ['GET'] },
   { pattern: /^\/bath\/ready$/, methods: ['GET'] },
-  { pattern: /^\/bath\/bays$/, methods: ['POST'] },
+  { pattern: /^\/bath\/bays\/configure$/, methods: ['POST'] },
   { pattern: /^\/bath\/pets$/, methods: ['GET'] },
   { pattern: /^\/bath\/products$/, methods: ['GET'] },
   { pattern: /^\/bath\/visits$/, methods: ['POST'] },
@@ -143,6 +143,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 640,
     title: 'Fofuxos PDV',
+    icon: path.join(__dirname, '..', 'assets', 'fofuxos.ico'),
     backgroundColor: '#f6f7fa',
     show: false,
     autoHideMenuBar: true,

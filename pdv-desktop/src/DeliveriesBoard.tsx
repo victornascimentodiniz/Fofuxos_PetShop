@@ -17,6 +17,7 @@ const totalOrder=(order:Delivery)=>order.visit.lines.reduce((s,l)=>s+Number(l.un
 
 export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPayment}:{canSell:boolean;cashReady:boolean;terminalCode:string;afterPayment:()=>Promise<unknown>}) {
  const [orders,setOrders]=useState<Delivery[]>([])
+ const [filter,setFilter]=useState<'ALL'|'PREPARING'|'OUT_FOR_DELIVERY'|'UNPAID'>('ALL')
  const [ready,setReady]=useState<Ready[]>([])
  const [products,setProducts]=useState<Product[]>([])
  const [selectedVisit,setSelectedVisit]=useState('')
@@ -42,13 +43,14 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
  const [paymentUncertain,setPaymentUncertain]=useState<string|null>(null)
  const inflight=useRef(false)
  const load=useCallback(async()=>{
-  const [d,r]=await Promise.all([api<Delivery[]>('GET','/bath/deliveries'),api<Ready[]>('GET','/bath/ready')]);setOrders(d);setReady(r)
+  const [d,r]=await Promise.all([api<Delivery[]>('GET','/bath/deliveries'),api<Ready[]>('GET','/bath/ready')]);setOrders(d);setReady(r);setSelectedId(current=>current||d[0]?.id||'')
  },[])
  useEffect(()=>{void load().catch(e=>setError(errorText(e)))},[load])
  useEffect(()=>{void api<Product[]>('GET',`/pos/sales/products?search=${encodeURIComponent(productSearch)}`).then(setProducts).catch(()=>{})},[productSearch])
  const selected=useMemo(()=>orders.find(o=>o.id===selectedId),[orders,selectedId])
  const unbilled=orders.filter(o=>o.status!=='CANCELLED'&&!o.saleId)
  const pendingTotal=unbilled.reduce((s,o)=>s+totalOrder(o),0)
+ const visibleOrders=orders.filter(o=>filter==='ALL'?true:filter==='UNPAID'?!o.saleId&&o.status!=='CANCELLED':o.status===filter)
  const cashTotal=selected?totalOrder(selected):0
  const cashValue=parseCash(cashReceived)
  const cashChange=Number.isFinite(cashValue)?Math.max(0,cashValue-cashTotal):0
@@ -105,7 +107,8 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
   <div className="delivery-head"><div><h2><Truck size={25}/> Entregas e Recebimentos</h2><p>Baia, saída, entrega e pagamento são situações independentes.</p></div><button className="bath-btn bath-outline" disabled={busy} onClick={()=>void load().catch(e=>setError(errorText(e)))}><RefreshCw size={16}/> Atualizar</button></div>
   <div className="delivery-stats"><div><small>Em preparação / rota</small><strong>{orders.filter(o=>o.status==='PREPARING'||o.status==='OUT_FOR_DELIVERY').length}</strong></div><div><small>Entregues sem receber</small><strong>{orders.filter(o=>o.status==='DELIVERED'&&!o.saleId).length}</strong></div><div><small>Saldo pendente</small><strong>{money(pendingTotal)}</strong></div></div>
   {error&&<div className="delivery-error"><AlertTriangle size={17}/>{error}</div>}{notice&&<div className="delivery-notice">{notice}</div>}
-  <div className="delivery-cols"><section className="delivery-card"><h3>Preparar nova entrega</h3><p>Somente atendimentos prontos e ainda não vinculados a pedido de entrega.</p>
+  <div className="stitch-delivery-filters" aria-label="Filtrar entregas"><button className={filter==='ALL'?'active':''} onClick={()=>setFilter('ALL')}>Todas ({orders.length})</button><button className={filter==='PREPARING'?'active':''} onClick={()=>setFilter('PREPARING')}>Em preparação</button><button className={filter==='OUT_FOR_DELIVERY'?'active':''} onClick={()=>setFilter('OUT_FOR_DELIVERY')}>Em rota</button><button className={filter==='UNPAID'?'active':''} onClick={()=>setFilter('UNPAID')}>Pagamento pendente</button></div>
+  <div className="delivery-cols"><details className="delivery-new-wrap"><summary><Plus size={17}/> Preparar nova entrega</summary><section className="delivery-card delivery-create"><h3>Preparar nova entrega</h3><p>Somente atendimentos prontos e ainda não vinculados a pedido de entrega.</p>
    <label>Pet pronto<select value={selectedVisit} onChange={e=>{const id=e.target.value;setSelectedVisit(id);const customer=ready.find(v=>v.id===id)?.pet.customer;setAddress(customer?formattedAddress(customer):'')}}><option value="">Selecione um atendimento</option>{ready.map(v=><option key={v.id} value={v.id}>{v.pet.name} — {v.pet.customer.name} ({money(v.lines.reduce((n,l)=>n+Number(l.unitPrice),0))})</option>)}</select></label>
    <label>Entregador<input value={driver} onChange={e=>setDriver(e.target.value)} maxLength={120} placeholder="Nome do funcionário"/></label>
    <label>Endereço da entrega<input value={address} onChange={e=>setAddress(e.target.value)} maxLength={300} placeholder="Rua, número, bairro e cidade"/></label>
@@ -114,8 +117,8 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
    {items.map(i=><div className="delivery-added" key={i.product.id}><span>{i.product.name} · {i.quantity} × {money(i.product.salePrice)}</span><button onClick={()=>setItems(old=>old.filter(x=>x.product.id!==i.product.id))}><Trash2 size={16}/></button></div>)}
    <button className="bath-btn bath-green delivery-wide" disabled={busy||!canSell||!selectedVisit} onClick={create}>Preparar pedido</button>
    <small>Endereço preenchido pelo tutor quando disponível; confira e edite se necessário. Preparar não movimenta o estoque.</small>
-  </section><section className="delivery-card"><h3>Acompanhar entregas</h3>{orders.length===0&&<p>Nenhuma entrega cadastrada.</p>}
-  <div className="delivery-list">{orders.map(o=><button className={'delivery-order '+(selectedId===o.id?'delivery-selected':'')} key={o.id} onClick={()=>{setSelectedId(o.id);setRecipient('');setDeliveryNote('');setCashReceived('');setPayment('PIX');setEditing(false)}}><span><b>{o.visit.pet.name}</b><small>{o.visit.pet.customer.name} · {o.driverName}</small></span><span><b>{money(totalOrder(o))}</b><small>{statusText[o.status]} · {o.saleId?'Pago':'A receber'}</small></span></button>)}</div>
+  </section></details><section className="delivery-card delivery-tracking"><h3>Acompanhar entregas</h3>{orders.length===0&&<p>Nenhuma entrega cadastrada.</p>}
+  <div className="delivery-list">{visibleOrders.map(o=><button className={'delivery-order '+(selectedId===o.id?'delivery-selected':'')} key={o.id} onClick={()=>{setSelectedId(o.id);setRecipient('');setDeliveryNote('');setCashReceived('');setPayment('PIX');setEditing(false)}}><span><b>{o.visit.pet.name}</b><small>{o.visit.pet.customer.name} · {o.driverName}</small></span><span><b>{money(totalOrder(o))}</b><small>{statusText[o.status]} · {o.saleId?'Pago':'A receber'}</small></span></button>)}</div>
   {selected&&<div className="delivery-selected-info"><h3>🐾 {selected.visit.pet.name}</h3><p><strong>Entregador:</strong> {selected.driverName}</p><p><strong>Destino:</strong> {selected.address}</p>
    <h4>Serviços</h4>{selected.visit.lines.map(l=><div className="delivery-row" key={l.id}><span>{l.name}</span><b>{money(l.unitPrice)}</b></div>)}
    <h4>Produtos extras</h4>{selected.items.map(l=><div className="delivery-row" key={l.id}><span>{l.name} · {l.quantity}</span><b>{money(Number(l.quantity)*Number(l.unitPrice))}</b></div>)}

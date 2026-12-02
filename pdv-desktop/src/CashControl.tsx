@@ -52,6 +52,7 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
   function refresh() {void onRefreshCash().catch(e=>onError(detailsError(e)));setCounter(n=>n+1)}
   const payments = report?.paymentsByMethod ?? []
   const getPayment = (method:string)=>payments.find(p=>p.method===method)?.amount??'0'
+  const selectedSale = report?.sales.find(s => s.id === expanded) ?? report?.sales[0] ?? null
   const activeSession = !!cash && currentSelected
   return <div className="cash-hub">
     <div className="cash-hub-heading">
@@ -84,7 +85,7 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
       <button className={tab==='movements'?'active':''} onClick={()=>setTab('movements')}><History size={16}/> Movimentações</button>
       {canHistory&&<button className={tab==='closed'?'active':''} onClick={()=>setTab('closed')}><CalendarClock size={16}/> Histórico de caixas</button>}
     </div>
-    {tab==='sales'&&<section className="cash-hub-list">
+    {tab==='sales'&&<div className="stitch-sales-detail-layout"><section className="cash-hub-list">
       <div className="cash-hub-list-heading"><h3>Vendas deste caixa</h3><span>{report?.salesCount||0} venda(s) no turno</span></div>
       {report?.sales.length ? report.sales.map(s=><div className="cash-hub-row" key={s.id}>
         <button className="cash-hub-row-button" onClick={()=>setExpanded(expanded===s.id?null:s.id)} aria-expanded={expanded===s.id}>
@@ -100,7 +101,24 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
         </div>}
       </div>):<p className="cash-hub-none">Nenhuma venda registrada neste caixa.</p>}
       {report && report.pagination.totalPages>1&&<div className="cash-hub-pages"><button disabled={page<=1||loading} onClick={()=>{setPage(p=>p-1);setExpanded(null)}}>Anterior</button><span>Página {page} de {report.pagination.totalPages}</span><button disabled={page>=report.pagination.totalPages||loading} onClick={()=>{setPage(p=>p+1);setExpanded(null)}}>Próxima</button></div>}
-    </section>}
+    </section>
+    <aside className="stitch-cash-inspector" aria-label="Detalhes da venda selecionada">
+      {selectedSale ? <>
+        <div className="stitch-cash-inspector-top"><span>DETALHAMENTO DA VENDA</span><strong>{channelName(selectedSale.channel)}</strong></div>
+        <h3>Venda #{selectedSale.number}</h3>
+        <p>{date(selectedSale.createdAt)} · {selectedSale.operator.name}</p>
+        {selectedSale.bathVisit&&<div className="stitch-cash-inspector-pet"><PawPrint size={16}/> {selectedSale.bathVisit.pet.name} · Tutor: {selectedSale.bathVisit.pet.customer.name}</div>}
+        <h4>Produtos e serviços</h4>
+        <div className="stitch-cash-inspector-items">{selectedSale.items.map(i=><div key={i.id}><span>{Number(i.quantity).toLocaleString('pt-BR')}× {i.productName}</span><b>{money(i.totalAmount)}</b></div>)}</div>
+        <div className="stitch-cash-inspector-line"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b></div>
+        <div className="stitch-cash-inspector-line"><span>Desconto</span><b>− {money(selectedSale.discountAmount)}</b></div>
+        <div className="stitch-cash-inspector-line highlight"><span>Total pago</span><strong>{money(selectedSale.totalAmount)}</strong></div>
+        <h4>Pagamento</h4>
+        {selectedSale.payments.map((pay,i)=><div className="stitch-cash-inspector-line" key={i}><span>{methodName(pay.method)}</span><b>{money(pay.amount)}</b></div>)}
+        {selectedSale.bathVisit?.deliveryOrder&&<div className="stitch-cash-delivery"><Truck size={16}/><div><b>Entrega externa</b><span>Entregador: {selectedSale.bathVisit.deliveryOrder.driverName}</span><span>Status: {selectedSale.bathVisit.deliveryOrder.status}</span></div></div>}
+        {selectedSale.notes&&<p>Observações: {selectedSale.notes}</p>}
+      </>:<div className="stitch-cash-empty">Selecione uma venda para visualizar os detalhes.</div>}
+    </aside></div>}
     {tab==='movements'&&<section className="cash-hub-list"><div className="cash-hub-list-heading"><h3>Movimentações do caixa</h3><span>{report?.movementsCount||0} registro(s)</span></div>
       {report?.movements.length?report.movements.map(m=><div className="cash-hub-movement" key={m.id}><span className="cash-hub-row-icon"><Wallet size={17}/></span><div><strong>{movementName(m.type)}</strong><small>{date(m.createdAt)} · {m.user.name}</small><small>{m.reason}{m.notes?` · ${m.notes}`:''}</small></div><b>{['WITHDRAWAL','CASH_REFUND'].includes(m.type)?'− ':''}{money(m.amount)}</b></div>):<p className="cash-hub-none">Nenhuma movimentação neste caixa.</p>}
       {(report?.movementsCount||0)>100&&<p className="cash-hub-none">Exibindo as 100 movimentações mais recentes; o resumo considera todas.</p>}

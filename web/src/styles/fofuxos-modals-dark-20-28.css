@@ -1,0 +1,225 @@
+/* Fofuxos Gestão — Etapa 20.28 — janelas e pop-ups em modo escuro.
+   APENAS html.dark. Corrige inclusive portais montados diretamente em <body>.
+   A identidade visual do modo claro e a lógica dos formulários são preservadas.
+*/
+html.dark {
+  --fx-dialog-surface: #1d2b3b;
+  --fx-dialog-inner: #172534;
+  --fx-dialog-field: #26384b;
+  --fx-dialog-line: #3c5066;
+  --fx-dialog-ink: #f3f7fd;
+  --fx-dialog-subtle: #c2d0de;
+  --fx-dialog-quiet: #94a8bc;
+  --fx-dialog-focus: #eb9bc5;
+}
+
+/* 1. Contêineres reais de popup, inclusive aqueles renderizados via portal.
+   Não depender de .supplier-page, .products-page etc.: o portal não é filho delas. */
+html.dark :is(
+  .supplier-modal, .supplier-confirm,
+  .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal,
+  .purchase-modal, .finance-modal,
+  .fx-report-filter-dialog,
+  [role="dialog"], [role="alertdialog"]
+) {
+  color: var(--fx-dialog-ink) !important;
+  background-color: var(--fx-dialog-surface) !important;
+  border-color: var(--fx-dialog-line) !important;
+}
+
+/* 2. Cabeçalho, rodapé e área rolável usam a mesma paleta. */
+html.dark :is(
+  .supplier-modal-header, .supplier-modal-footer,
+  .product-modal-header, .product-modal-footer,
+  .catalog-modal-header, .catalog-modal-footer,
+  .stock-modal header, .purchase-modal header, .purchase-modal footer,
+  .fx-report-dialog-header, .fx-report-dialog-footer
+) {
+  background-color: var(--fx-dialog-surface) !important;
+  color: var(--fx-dialog-ink) !important;
+  border-color: var(--fx-dialog-line) !important;
+}
+html.dark :is(
+  .supplier-modal-body, .product-modal-body, .catalog-modal-body,
+  .stock-modal-body, .conversion-modal-body,
+  .purchase-modal .purchase-body, .fx-report-dialog-body
+) {
+  background-color: var(--fx-dialog-inner) !important;
+  color: var(--fx-dialog-ink) !important;
+  border-color: var(--fx-dialog-line) !important;
+}
+
+/* 3. Títulos que tinham cores fixas escuras sobre fundo escuro. */
+html.dark :is(
+  .supplier-modal, .supplier-confirm, .product-modal,
+  .catalog-modal, .stock-modal, .conversion-modal,
+  .purchase-modal, [role="dialog"], [role="alertdialog"]
+) :is(h1,h2,h3,h4,legend) {
+  color: var(--fx-dialog-ink) !important;
+}
+html.dark :is(
+  .supplier-modal-header p, .supplier-modal-footer small,
+  .supplier-confirm p, .supplier-confirm small,
+  .product-modal-heading p, .catalog-modal-title p,
+  .purchase-modal header p, .fx-report-dialog-tip
+) {
+  color: var(--fx-dialog-subtle) !important;
+}
+html.dark .supplier-modal :is(.supplier-field,.supplier-field span,.supplier-modal-body h3) {
+  color: var(--fx-dialog-ink) !important;
+}
+html.dark .supplier-modal .supplier-modal-body h3 {
+  color: #f2a5ce !important;
+}
+
+/* 4. Campos de todos os modais. Evita checkbox/radio estilizados como input de texto. */
+html.dark :is(
+  .supplier-modal, .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal, .purchase-modal,
+  .finance-modal, .fx-report-filter-dialog,
+  [role="dialog"], [role="alertdialog"]
+) :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background-color: var(--fx-dialog-field) !important;
+  color: var(--fx-dialog-ink) !important;
+  border-color: var(--fx-dialog-line) !important;
+  caret-color: #ffbedf;
+  color-scheme: dark;
+}
+html.dark :is(
+  .supplier-modal, .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal, .purchase-modal,
+  .finance-modal, .fx-report-filter-dialog,
+  [role="dialog"], [role="alertdialog"]
+) :is(input, textarea)::placeholder {
+  color: var(--fx-dialog-quiet) !important;
+  opacity: 1;
+}
+html.dark :is(
+  .supplier-modal, .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal, .purchase-modal,
+  .finance-modal, .fx-report-filter-dialog,
+  [role="dialog"], [role="alertdialog"]
+) :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--fx-dialog-focus) !important;
+  outline-offset: 1px;
+  border-color: var(--fx-dialog-focus) !important;
+}
+html.dark :is(
+  .supplier-modal, .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal, .purchase-modal,
+  [role="dialog"], [role="alertdialog"]
+) :is(input, textarea, select):disabled {
+  background-color: #203044 !important;
+  color: #9cacc0 !important;
+}
+html.dark :is(
+  .supplier-modal, .product-modal, .catalog-modal,
+  .stock-modal, .conversion-modal, .purchase-modal,
+  .finance-modal, .fx-report-filter-dialog,
+  [role="dialog"], [role="alertdialog"]
+) :is(label, .supplier-field, .catalog-form-field, .product-field, .conversion-field) {
+  color: var(--fx-dialog-ink) !important;
+}
+
+/* 5. Botões secundários, ícones de fechar e áreas internas de modais. */
+html.dark :is(
+  .supplier-modal, .supplier-confirm, .product-modal,
+  .catalog-modal, .stock-modal, .conversion-modal,
+  .purchase-modal, [role="dialog"], [role="alertdialog"]
+) :is(
+  .supplier-btn-secondary,.supplier-icon-btn,
+  .product-icon-button,.catalog-button-secondary,
+  .stock-btn-outline,.purchase-ghost,.purchase-icon,
+  .conversion-secondary
+) {
+  background-color: var(--fx-dialog-field) !important;
+  border-color: var(--fx-dialog-line) !important;
+  color: var(--fx-dialog-ink) !important;
+}
+html.dark :is(.supplier-modal, .supplier-confirm) :is(
+  .supplier-btn-primary, .supplier-confirm-actions .supplier-btn-primary
+) {
+  background-color: #ad4679 !important;
+  border-color: #ad4679 !important;
+  color: #fff !important;
+}
+html.dark :is(.supplier-modal, .supplier-confirm) .supplier-btn-secondary:hover:not(:disabled) {
+  background: #34465c !important;
+}
+html.dark :is(.supplier-modal,.supplier-confirm,.product-modal,.catalog-modal,.conversion-modal,.stock-modal) :is(
+  .supplier-form-grid, .product-form-section, .catalog-form-note,
+  .conversion-section, .stock-current, .stock-preview,
+  .product-sale-option, .catalog-form-grid
+) {
+  border-color: var(--fx-dialog-line) !important;
+}
+html.dark .supplier-confirm-icon { background: #452b41 !important; color: #f3acd3 !important; }
+
+/* 6. Suportes para janelas em classes Tailwind (usuários, perfis, clientes, pets). */
+html.dark :is([role="dialog"],[role="alertdialog"],.fixed.inset-0.z-50 > form,.fixed.inset-0.z-50 > section)
+:is(.bg-white,.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100) {
+  background-color: var(--fx-dialog-surface) !important;
+  color: var(--fx-dialog-ink) !important;
+}
+html.dark .fixed.inset-0.z-50 > :is(form,section).bg-white {
+  background-color: var(--fx-dialog-surface) !important;
+  color: var(--fx-dialog-ink) !important;
+}
+html.dark .fixed.inset-0.z-50 > :is(form,section) :is(.text-gray-500,.text-gray-600,.text-slate-500) {
+  color: var(--fx-dialog-subtle) !important;
+}
+html.dark .fixed.inset-0.z-50 > :is(form,section) :is(.border-gray-100,.border-gray-200,.border-slate-200) {
+  border-color: var(--fx-dialog-line) !important;
+}
+html.dark .fixed.inset-0.z-50 > :is(form,section) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+  background: var(--fx-dialog-field) !important;
+  border-color: var(--fx-dialog-line) !important;
+  color: var(--fx-dialog-ink) !important;
+}
+
+/* 7. Fornecedores: também corrige popup de ativar/desativar. */
+html.dark .supplier-confirm :is(h2,strong) { color: var(--fx-dialog-ink) !important; }
+html.dark .supplier-confirm :is(p,small) { color: var(--fx-dialog-subtle) !important; }
+html.dark .supplier-modal .supplier-modal-body { scrollbar-color: #60768f #172534; }
+
+/* 8. Compras: os tokens da página não eram herdados por modais fora dela. */
+html.dark .purchase-modal {
+  --purchase-bg: var(--fx-dialog-surface);
+  --purchase-field: var(--fx-dialog-field);
+  --purchase-text: var(--fx-dialog-ink);
+  --purchase-border: var(--fx-dialog-line);
+  --purchase-muted: var(--fx-dialog-subtle);
+}
+
+/* 9. Alertas mantêm cores semânticas e legibilidade. */
+html.dark :is(.supplier-alert-error,.catalog-alert-error,.stock-alert-error,.conversion-error,.purchase-error,.fx-report-dialog-error) {
+  background-color: #4d2936 !important;
+  color: #ffd7df !important;
+  border-color: #9c536c !important;
+}
+html.dark :is(.supplier-alert-success,.catalog-alert-success,.stock-alert-success,.conversion-success,.purchase-success) {
+  background-color: #1c493a !important;
+  color: #bdf8d7 !important;
+  border-color: #3c8265 !important;
+}
+html.dark :is(.supplier-modal,.supplier-confirm,.product-modal,.catalog-modal,.stock-modal,.conversion-modal,.purchase-modal,[role="dialog"])
+:is(button):focus-visible {
+  outline: 2px solid var(--fx-dialog-focus);
+  outline-offset: 2px;
+}
+
+/* 10. Relatórios da etapa 20.26: painel Pesquisar/Filtrar. */
+html.dark .fx-report-filter-dialog {
+  --rep-surface: var(--fx-dialog-surface);
+  --rep-surface-soft: var(--fx-dialog-field);
+  --rep-ink: var(--fx-dialog-ink);
+  --rep-muted: var(--fx-dialog-subtle);
+  --rep-border: var(--fx-dialog-line);
+}
+html.dark .fx-report-filter-dialog .fx-report-dialog-tip { color: var(--fx-dialog-subtle) !important; }
+
+@media print {
+  /* Impressão de relatórios não recebe a superfície escura dos popups. */
+  html.dark .fx-report-print { color: #111 !important; background: #fff !important; }
+}

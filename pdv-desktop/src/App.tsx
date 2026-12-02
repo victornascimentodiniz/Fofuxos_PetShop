@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PawPrint, ShoppingCart, Wallet, Search, Plus, Minus, Trash2, CreditCard, Banknote, QrCode, Lock, Unlock, Package, Scale, X, CheckCircle2, AlertTriangle, LogOut, LoaderCircle, RefreshCw, Bone, Heart, ToyBrick, Shapes, Dog, Cat, Droplets, Scissors, Gift, Tag, ChevronRight, Keyboard, Truck } from 'lucide-react'
+import { PawPrint, ShoppingCart, Wallet, Search, Plus, Minus, Trash2, CreditCard, Banknote, QrCode, Lock, Unlock, Package, Scale, X, CheckCircle2, AlertTriangle, LogOut, LoaderCircle, RefreshCw, Eye, EyeOff, Moon, Sun, Bone, Heart, ToyBrick, Shapes, Dog, Cat, Droplets, Scissors, Gift, Tag, Keyboard, Truck } from 'lucide-react'
 import { api, money, decimal, validMoney } from './api'
 import BathBoard from './BathBoard'
 import DeliveriesBoard from './DeliveriesBoard'
@@ -37,6 +37,9 @@ export default function App() {
   const [operator, setOperator] = useState<Operator | null>(null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [loginDark, setLoginDark] = useState(false)
+  const [desktopDark, setDesktopDark] = useState(false)
+  const [showLoginPassword, setShowLoginPassword] = useState(false)
   const [loginOperators, setLoginOperators] = useState<PosLoginOperator[]>([])
   const [operatorsLoading, setOperatorsLoading] = useState(true)
   const [operatorsError, setOperatorsError] = useState('')
@@ -153,6 +156,15 @@ export default function App() {
     if (operator) void refreshAttendanceGroups()
     else { setAttendanceGroups([]); setAttendanceGroupId(null); setGroupsError('') }
   }, [operator, refreshAttendanceGroups])
+
+  useEffect(() => {
+    if (!operator || page !== 'venda') return
+    let cancelled = false
+    void api<ReadyVisit[]>('GET', '/bath/ready')
+      .then(visits => { if (!cancelled) setReadyVisits(visits) })
+      .catch(() => { if (!cancelled) setReadyVisits([]) })
+    return () => { cancelled = true }
+  }, [operator, page])
 
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('')
@@ -301,67 +313,138 @@ export default function App() {
     { id: 'DEBIT_CARD', label: 'Débito' }, { id: 'CREDIT_CARD', label: 'Crédito' },
   ]
   if (!operator) return (
-    <div className="loginbg">
-      <div className="login-layout">
-        <form className="loginpanel" onSubmit={(e) => void login(e)}>
-          <div className="logo"><div className="logoicon"><PawPrint size={27}/></div><div><strong>Fofuxos</strong><small>PDV Desktop · Terminal {terminalCode}</small></div></div>
-          <div className="login-welcome"><span className="login-eyebrow">ACESSO AO CAIXA</span><h2>Bem-vindo(a)!</h2><p>Selecione seu usuário ao lado ou digite o login. Depois informe sua senha para entrar.</p></div>
-          {error && <div className="errorline"><AlertTriangle size={17}/><span>{error}</span></div>}
-          <label htmlFor="pdv-username">Usuário</label>
-          <input id="pdv-username" autoComplete="username" value={username} onChange={(e)=>setUsername(e.target.value)} placeholder="Digite ou selecione um usuário" required disabled={busy}/>
-          <label htmlFor="pdv-password">Senha</label>
-          <input id="pdv-password" ref={passwordInputRef} type="password" autoComplete="current-password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="Digite sua senha" required disabled={busy}/>
-          <button className="primary" type="submit" disabled={busy}>{busy?<LoaderCircle className="spin" size={17}/>:<Unlock size={17}/>} {busy?'Entrando...':'Entrar no PDV'}</button>
-          <button className="login-exit" type="button" disabled={busy} onClick={() => void window.fofuxos.quit()}><LogOut size={17}/> Sair do aplicativo</button>
-          <small className="hint"><Lock size={13}/> Selecionar um usuário não dispensa a senha. O login continua protegido pela API.</small>
-        </form>
-        <section className="login-operators" aria-label="Escolher operador">
-          <div className="login-operators-header">
-            <div><span className="login-eyebrow">ACESSO RÁPIDO</span><h2>Escolha seu usuário</h2><p>Funcionários ativos com acesso ao PDV.</p></div>
-            <button type="button" className="login-refresh" disabled={operatorsLoading} onClick={() => void refreshLoginOperators()} title="Atualizar usuários" aria-label="Atualizar usuários"><RefreshCw size={18} className={operatorsLoading?'spin':''}/></button>
+    <div className={`stitch-login-screen${loginDark ? ' stitch-login-dark' : ''}`}>
+      <div className="stitch-login-frame">
+        <header className="stitch-login-topbar">
+          <div className="stitch-login-brand">
+            <span className="stitch-login-brand-icon"><img src="./fofuxos-simbolo.png" alt="Símbolo oficial Fofuxos" /></span>
+            <span><strong>Fofuxos PDV</strong><small>Terminal {terminalCode} · Windows Desktop</small></span>
           </div>
-          {operatorsError && <div className="errorline"><AlertTriangle size={16}/><span>Não foi possível carregar usuários: {operatorsError}. Você ainda pode digitar seu login manualmente.</span></div>}
-          <div className="login-operators-grid">
-            {operatorsLoading ? <p className="operators-placeholder"><LoaderCircle className="spin" size={20}/> Buscando usuários ativos...</p> :
-              loginOperators.length === 0 ? <p className="operators-placeholder">Nenhum usuário habilitado para o PDV foi encontrado. Confira os perfis no gerencial ou digite o login manualmente.</p> :
-              loginOperators.map(person => (
-                <button type="button" key={person.username} className={`login-operator-card ${username===person.username?'selected':''}`} disabled={busy} onClick={()=>selectLoginOperator(person)} aria-pressed={username===person.username}>
-                  <span className="operator-avatar" aria-hidden="true">{person.name.trim().slice(0,1).toLocaleUpperCase('pt-BR')}</span>
-                  <strong title={person.name}>{person.name}</strong>
-                  <small>@{person.username}</small>
-                  {username===person.username && <CheckCircle2 size={16} className="operator-selected" aria-hidden="true"/>}
-                </button>
-              ))}
-          </div>
-          <div className="login-operators-footer"><Lock size={15}/> Cada funcionário deve informar sua própria senha.</div>
-        </section>
+          <button type="button" className="stitch-login-theme" onClick={() => setLoginDark(d => !d)} aria-label={loginDark ? 'Ativar modo claro' : 'Ativar modo escuro'}>
+            {loginDark ? <Sun size={15}/> : <Moon size={15}/>} {loginDark ? 'Modo Claro' : 'Modo Escuro'}
+          </button>
+        </header>
+        <div className="stitch-login-center">
+          <section className="stitch-login-intro" aria-label="Apresentação do Fofuxos">
+            <span className="stitch-login-chip"><PawPrint size={13}/> Pet Shop &amp; Banho e Tosa</span>
+            <h1>Bem-vindo ao Fofuxos PDV</h1>
+            <p>Selecione seu usuário e digite sua senha para iniciar o atendimento no balcão.</p>
+            <div className="stitch-login-illustration" aria-hidden="true">
+              <div className="stitch-login-illustration-halo"/>
+              <div className="stitch-login-pet-icons"><Dog size={80} strokeWidth={1.4}/><Cat size={62} strokeWidth={1.4}/></div>
+              <div className="stitch-login-counter"><PawPrint size={18}/> FOFUXOS PET SHOP</div>
+            </div>
+            <div className="stitch-login-connection">
+              <span className={operatorsError ? 'stitch-status-off' : operatorsLoading ? 'stitch-status-loading' : 'stitch-status-on'}/>
+              <span>{operatorsError ? 'Não foi possível consultar a API' : operatorsLoading ? 'Verificando conexão...' : 'Operadores carregados'}</span>
+            </div>
+          </section>
+          <form className="stitch-login-form" onSubmit={(e) => void login(e)}>
+            <div className="stitch-login-form-heading">
+              <h2>Identificação do Operador</h2>
+              <p>Escolha quem está operando este terminal agora.</p>
+            </div>
+            <div className="stitch-login-form-operators">
+              <div className="stitch-login-operator-heading">
+                <span>Operadores disponíveis</span>
+                <button type="button" className="stitch-login-refresh" disabled={operatorsLoading || busy} onClick={() => void refreshLoginOperators()} title="Atualizar operadores"><RefreshCw size={15} className={operatorsLoading ? 'spin' : ''}/></button>
+              </div>
+              {operatorsError && <div className="errorline"><AlertTriangle size={16}/><span>{operatorsError}. Digite seu usuário manualmente.</span></div>}
+              <div className="stitch-login-operators-grid">
+                {operatorsLoading ? <p className="stitch-login-empty"><LoaderCircle className="spin" size={17}/> Buscando operadores...</p> :
+                 loginOperators.length === 0 ? <p className="stitch-login-empty">Nenhum operador encontrado. Digite seu usuário abaixo.</p> :
+                 loginOperators.map((person, idx) => (
+                   <button key={person.username} type="button" className={`stitch-login-person ${username === person.username ? 'selected' : ''}`} disabled={busy} onClick={() => selectLoginOperator(person)} aria-pressed={username === person.username}>
+                     <span className={`stitch-login-avatar stitch-login-avatar-${idx % 4}`}>{person.name.trim().slice(0,2).toLocaleUpperCase('pt-BR')}</span>
+                     <strong title={person.name}>{person.name}</strong>
+                     <small title={person.username}>@{person.username}</small>
+                     {username === person.username && <CheckCircle2 className="stitch-login-person-check" size={14}/>}
+                   </button>
+                 ))}
+              </div>
+            </div>
+            <label className="stitch-login-label" htmlFor="pdv-username">Usuário</label>
+            <input id="pdv-username" className="stitch-login-input" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Selecione acima ou digite o login" required disabled={busy}/>
+            <label className="stitch-login-label" htmlFor="pdv-password">Senha de acesso{username ? ` (${loginOperators.find(p => p.username === username)?.name || username})` : ''}</label>
+            <div className="stitch-login-password-field">
+              <Lock size={18}/>
+              <input id="pdv-password" ref={passwordInputRef} type={showLoginPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="Digite sua senha" required disabled={busy}/>
+              <button type="button" onClick={() => setShowLoginPassword(v => !v)} aria-label={showLoginPassword ? 'Ocultar senha' : 'Mostrar senha'}>{showLoginPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
+            </div>
+            {error && <div className="errorline"><AlertTriangle size={17}/><span>{error}</span></div>}
+            <button className="stitch-login-submit" type="submit" disabled={busy || !username.trim() || !password}>
+              {busy ? <LoaderCircle className="spin" size={17}/> : <Unlock size={17}/>} {busy ? 'Entrando...' : 'ENTRAR NO CAIXA'}
+            </button>
+            <div className="stitch-login-form-footer"><span>Pressione Enter para entrar</span><button type="button" onClick={() => void window.fofuxos.quit()} disabled={busy}><LogOut size={14}/> Sair do aplicativo</button></div>
+          </form>
+        </div>
+        <footer className="stitch-login-bottom">Fofuxos Pet Shop · Uso interno exclusivo para operadores autorizados</footer>
       </div>
     </div>
   )
-  return <div className="shell"><aside className="sidebar"><div className="logo"><div className="logoicon"><PawPrint size={25}/></div><div><strong>Fofuxos</strong><small>PDV Desktop</small></div></div><div className="divider"/><div className="sectionlabel">OPERAÇÃO</div><button className={'nav '+(page==='venda'?'active':'')} onClick={()=>{if (!cashBelongsToOperator) {setPage('caixa');setCashLoginAlert(cash ? 'another-operator' : 'closed')} else setPage('venda')}}><ShoppingCart size={19}/> Nova venda</button><button className={'nav '+(page==='caixa'?'active':'')} onClick={()=>setPage('caixa')}><Wallet size={19}/> Controle de caixa</button><button className={'nav '+(page==='banho'?'active':'')} onClick={()=>{setCashLoginAlert(null);setPage('banho')}}><Droplets size={19}/> Banho e Tosa</button><button className={'nav '+(page==='entregas'?'active':'')} onClick={()=>{setCashLoginAlert(null);setPage('entregas')}}><Truck size={19}/> Entregas e Recebimentos</button><div className="sidebottom"><div className="statusdot"><span className="dot"/> API CONECTADA · {terminalCode}</div><div className="operator"><div className="avatar">{operator.name?.slice(0,2).toUpperCase()}</div><div><strong>{operator.name}</strong><small>Operador autenticado</small></div><button title="Sair" onClick={()=>void logout()}><LogOut size={19}/></button></div></div></aside><main><header className="topbar"><div><span className="eyebrow">CAIXA / FOFUXOS PDV</span><h1>{page==='venda'?'Frente de caixa':page==='caixa'?'Controle de caixa':page==='banho'?'Central de Banho e Tosa':page==='entregas'?'Entregas e Recebimentos':'Controle de caixa'}</h1></div><div className="headeractions"><button className="secondary small" onClick={()=>void refreshCash().then(result=>{if (!result) {setCashLoginAlert('closed');setPage('caixa')} else if (result.openedById !== operator.id) {setCashLoginAlert('another-operator');setPage('caixa')} else setCashLoginAlert(null)}).catch(e=>setError(readError(e)))}><RefreshCw size={15}/> Atualizar caixa</button><span className={'pill '+(cashBelongsToOperator?'pillgreen':'pillgray')}>{cash?<Unlock size={16}/>:<Lock size={16}/>} Caixa {cashBelongsToOperator?'liberado':cash?'de outro operador':'fechado'}</span></div></header><div className="mainbody"><div className="demo"><AlertTriangle size={18}/><div><strong>Etapa de integração e testes.</strong> As operações enviam dados reais à API e podem alterar o estoque. Não utilize com clientes finais até validar o fluxo, a emissão fiscal e os meios de pagamento. Pix/cartão devem ser confirmados fora deste aplicativo nesta etapa.</div></div>{error&&<div className="errorline"><AlertTriangle size={18}/><span>{error}</span><button onClick={()=>setError('')}><X size={18}/></button></div>}{notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={18}/></button></div>}
+  return <div className={`shell stitch-workspace${desktopDark ? ' stitch-dark' : ''}`}>
+    <aside className="sidebar stitch-sidebar">
+      <div className="logo"><div className="logoicon"><img src="./fofuxos-simbolo.png" alt="Símbolo oficial Fofuxos" /></div><div><strong>Fofuxos PDV</strong><small>Balcão 01</small></div></div>
+      <nav className="stitch-nav" aria-label="Navegação do PDV">
+        <button className={'nav '+(page==='venda'?'active':'')} onClick={()=>{if (!cashBelongsToOperator) {setPage('caixa');setCashLoginAlert(cash ? 'another-operator' : 'closed')} else setPage('venda')}}><ShoppingCart size={19}/> Frente de Caixa</button>
+        <button className={'nav '+(page==='caixa'?'active':'')} onClick={()=>setPage('caixa')}><Wallet size={19}/> Controle de Caixa</button>
+        <button className={'nav '+(page==='banho'?'active':'')} onClick={()=>{setCashLoginAlert(null);setPage('banho')}}><Scissors size={19}/> Banho e Tosa</button>
+        <button className={'nav '+(page==='entregas'?'active':'')} onClick={()=>{setCashLoginAlert(null);setPage('entregas')}}><Truck size={19}/> Entregas</button>
+      </nav>
+      <div className="sidebottom">
+        <div className={`stitch-sidebar-cash${cashBelongsToOperator ? ' is-open' : ''}`}><span className="dot"/><div><strong>Caixa {cashBelongsToOperator ? 'aberto' : cash ? 'de outro operador' : 'fechado'}</strong><small>{terminalCode}</small></div></div>
+        <button className="stitch-sidebar-theme" type="button" onClick={()=>setDesktopDark(v=>!v)}>{desktopDark ? <Sun size={16}/> : <Moon size={16}/>} {desktopDark ? 'Modo Claro' : 'Modo Escuro'}</button>
+        <div className="operator"><div className="avatar">{operator.name?.slice(0,2).toUpperCase()}</div><div><strong>{operator.name}</strong><small>Operador(a)</small></div><button title="Sair" onClick={()=>void logout()}><LogOut size={18}/></button></div>
+      </div>
+    </aside>
+    <main>
+      <header className="topbar stitch-topbar">
+        <div><h1>{page==='venda'?'Frente de Caixa':page==='caixa'?'Controle de Caixa':page==='banho'?'Central de Banho e Tosa':'Entregas e Recebimentos'}</h1></div>
+        <div className="headeractions">
+          {page==='venda'&&<span className="stitch-shortcuts"><span>F2 <b>Buscar</b></span></span>}
+          <button className="secondary small" title="Atualizar situação do caixa" onClick={()=>void refreshCash().then(result=>{if (!result) {setCashLoginAlert('closed');setPage('caixa')} else if (result.openedById !== operator.id) {setCashLoginAlert('another-operator');setPage('caixa')} else setCashLoginAlert(null)}).catch(e=>setError(readError(e)))}><RefreshCw size={15}/> Atualizar</button>
+          <span className={'pill '+(cashBelongsToOperator?'pillgreen':'pillgray')}>{cash?<Unlock size={16}/>:<Lock size={16}/>} Caixa {cashBelongsToOperator?'aberto':cash?'ocupado':'fechado'}</span>
+        </div>
+      </header>
+      <div className="mainbody"><details className="stitch-safety"><summary><AlertTriangle size={14}/> Ambiente de testes — operações gravam dados reais</summary><p>Finalize vendas e pagamentos somente após conferir os valores. Teste em banco de homologação antes de utilizar no atendimento real.</p></details>{error&&<div className="errorline"><AlertTriangle size={18}/><span>{error}</span><button onClick={()=>setError('')}><X size={18}/></button></div>}{notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={18}/></button></div>}
   {page==='banho'&&<BathBoard />}
   {page==='entregas'&&<DeliveriesBoard canSell={can('pos.sell')} cashReady={cashBelongsToOperator} terminalCode={terminalCode} afterPayment={async()=>{await refreshCash()}} />}
-  {page==='venda'&&<div className="salesgrid"><section className="leftpane panel panelsearch"><div className="heading"><div><span className="pos-kicker">CATÁLOGO RÁPIDO</span><h2>Escolha os produtos</h2><p>Selecione um grupo ou pesquise pelo nome ou código.</p></div><span className="badge">{search.trim() ? `${products.length} encontrados` : `${attendanceGroups.length} grupos`}</span></div><div className="search"><Search size={20}/><input ref={productSearchRef} autoFocus value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Pesquisar nome, código ou bipar produto..." aria-label="Pesquisar produtos"/><span className="search-key"><Keyboard size={13}/> F2</span></div><div className="attendance-browser">
-      {search.trim() ? <div className="products attendance-products-list">
-        {products.map(p=><button className="product" key={p.id} disabled={!cashBelongsToOperator || !!pending} onClick={()=>p.saleType==='WEIGHT'?(setWeightProduct(p),setWeight('0,500')):addItem(p)}><div className="producticon">{p.saleType==='WEIGHT'?<Scale size={22}/>:<Package size={22}/>}</div><div className="productdata"><strong>{p.name}</strong><small>Cód. {p.code} · {p.unit} · Estoque {fmt(Number(p.currentStock))}</small></div><div className="productright"><strong>{money(p.salePrice)}</strong><small>por {p.unit}</small></div><Plus size={17}/></button>)}
-        {!products.length&&<p className="attendance-empty">Nenhum produto encontrado para essa pesquisa.</p>}
-      </div> : <>
-        <div className="attendance-toolbar">
-          {attendanceGroupId ? <button type="button" className="attendance-back" onClick={()=>setAttendanceGroupId(null)}>← Todos os grupos</button> : <span className="attendance-label">GRUPOS DE ATENDIMENTO</span>}
-          <button type="button" className="attendance-refresh" disabled={groupsLoading} onClick={()=>void refreshAttendanceGroups()}><RefreshCw size={14} className={groupsLoading?'spin':''}/> Atualizar</button>
-        </div>
-        {groupsError&&<p className="attendance-error">Não foi possível carregar os grupos: {groupsError}. Você pode buscar os produtos pelo campo acima.</p>}
-        {attendanceGroupId===null ? <div className="attendance-groups-grid">
-          {attendanceGroups.map(g=><button className="attendance-tile" type="button" key={g.id} disabled={!cashBelongsToOperator||!!pending} onClick={()=>setAttendanceGroupId(g.id)} style={{'--group-accent':g.color} as React.CSSProperties}><div className="attendance-tile-icon"><AttendanceIcon icon={g.icon}/></div><strong>{g.name}</strong><small>{g.products.length} produto(s)</small></button>)}
-          {!attendanceGroups.length&&!groupsLoading&&<div className="attendance-empty">Nenhum grupo ativo cadastrado. Cadastre em Fofuxos Gestão → Grupos de atendimento, ou pesquise pelo campo acima.</div>}
-          {groupsLoading&&<div className="attendance-empty"><LoaderCircle size={18} className="spin"/> Atualizando grupos...</div>}
-        </div> : <div className="products attendance-products-list">
-          <h3 className="attendance-group-title">{attendanceGroups.find(g=>g.id===attendanceGroupId)?.name||'Produtos do grupo'} <span>• Clique em um produto para adicionar <ChevronRight size={14}/></span></h3>
-          {(attendanceGroups.find(g=>g.id===attendanceGroupId)?.products||[]).map(p=><button className="product" key={p.id} disabled={!cashBelongsToOperator || !!pending} onClick={()=>p.saleType==='WEIGHT'?(setWeightProduct(p),setWeight('0,500')):addItem(p)}><div className="producticon">{p.saleType==='WEIGHT'?<Scale size={22}/>:<Package size={22}/>}</div><div className="productdata"><strong>{p.name}</strong><small>Cód. {p.code} · {p.unit} · Estoque {fmt(Number(p.currentStock))}</small></div><div className="productright"><strong>{money(p.salePrice)}</strong><small>por {p.unit}</small></div><Plus size={17}/></button>)}
-          {!(attendanceGroups.find(g=>g.id===attendanceGroupId)?.products.length)&&<p className="attendance-empty">Este grupo ainda não possui produtos ativos.</p>}
-        </div>}
-      </>}
-    </div></section><section className="rightpane panel"><div className="heading"><div><span className="pos-kicker">SEU ATENDIMENTO</span><h2>Venda atual</h2><p>{cart.length} item(ns) · {cart.reduce((sum, item) => sum + item.quantity, 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} unidade(s)/kg</p></div><button className="iconbutton" disabled={!!pending} title="Limpar" onClick={()=>{setCart([]);setAttachedBath(null)}}><Trash2 size={18}/></button></div><div className="bath-checkout-tools"><button className="bath-btn bath-green" disabled={!cashBelongsToOperator||!!pending} onClick={()=>void loadReady()}><PawPrint size={16}/> Incluir banho e tosa</button>{attachedBath&&<div className="bath-attached"><strong>🐾 {attachedBath.pet.name} — {attachedBath.pet.customer.name}</strong><button disabled={!!pending} onClick={detachVisit}>Remover atendimento</button></div>}{showReady&&<div className="bath-checkout-picker"><div className="bath-checkout-head"><b>Pets prontos para pagamento</b><button onClick={()=>setShowReady(false)}><X size={16}/></button></div>{readyVisits.map(visit=><button className="bath-ready-item" key={visit.id} onClick={()=>attachVisit(visit)}><strong>{visit.pet.name}</strong><small>{visit.pet.customer.name} · {visit.lines.map(l=>l.name).join(', ')}</small><b>{money(visit.lines.reduce((total,l)=>total+Number(l.unitPrice),0))}</b></button>)}{!readyVisits.length&&<p>Nenhum pet pronto aguardando pagamento.</p>}</div>}</div><div className="cart">{cart.length===0?<div className="empty"><ShoppingCart size={48}/><h3>Carrinho vazio</h3><p>Selecione os produtos para começar.</p></div>:cart.map(x=><div className="cartitem" key={x.product.id}><div className="carttop"><div><strong>{x.product.name}</strong><small>{money(x.product.salePrice)} / {x.product.unit}</small></div><button className="remove" disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>setCart(v=>v.filter(a=>a.product.id!==x.product.id))}><X size={17}/></button></div><div className="cartbottom"><div className="qty">{x.product.saleType==='UNIT'?<><button disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>editQuantity(x.product.id,-1)}><Minus size={15}/></button><strong>{x.quantity}</strong><button disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>editQuantity(x.product.id,1)}><Plus size={15}/></button></>:<span>{fmt(x.quantity)} kg</span>}</div><strong>{money(calculateItem(x))}</strong></div></div>)}</div><div className="payment"><span>Forma de pagamento</span><div className="paymentbuttons">{paymentMethods.map(p=><button key={p.id} disabled={!!pending} className={payment===p.id?'selected':''} onClick={()=>setPayment(p.id)}>{p.id==='PIX'?<QrCode size={17}/>:p.id==='CASH'?<Banknote size={17}/>:<CreditCard size={17}/>} {p.label}</button>)}</div>{payment==='CASH'&&<label className="cashreceived">Dinheiro recebido (R$)<input disabled={!!pending} value={received} onChange={e=>setReceived(e.target.value)} placeholder="Ex.: 100.00"/><small>Troco estimado: {money(Math.max(0,Number(decimal(received)||0)-total))}</small></label>}</div><div className="total"><div><span>Total estimado</span><strong>{money(total)}</strong></div><button className="primary" disabled={!cashBelongsToOperator||!cart.length||busy||!can('pos.sell')} onClick={()=>void finalize()}>{busy?<LoaderCircle size={18} className="spin"/>:<CreditCard size={18}/>} {pending?'Reenviar mesma venda':'Finalizar venda'}</button><small>O preço e os totais definitivos são calculados pela API.</small>{lastSale&&<small>Última venda confirmada: #{lastSale.number}</small>}</div></section></div>}
+    {page==='venda'&&<div className="salesgrid stitch-salesgrid">
+    <section className="leftpane panel panelsearch stitch-catalog">
+      <div className="stitch-pos-search"><Search size={20}/><input ref={productSearchRef} autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar por nome, código ou código de barras (F2)..." aria-label="Pesquisar produtos"/><span className="search-key"><Keyboard size={13}/> F2</span></div>
+      <div className="stitch-categories" aria-label="Filtrar produtos por grupos">
+        <button className={attendanceGroupId===null?'active':''} type="button" onClick={()=>setAttendanceGroupId(null)}>Todos</button>
+        {attendanceGroups.map(g=><button key={g.id} type="button" className={attendanceGroupId===g.id?'active':''} onClick={()=>setAttendanceGroupId(g.id)}><AttendanceIcon icon={g.icon} size={15}/>{g.name}</button>)}
+        <button className="stitch-category-refresh" title="Atualizar grupos" type="button" disabled={groupsLoading} onClick={()=>void refreshAttendanceGroups()}><RefreshCw size={15} className={groupsLoading?'spin':''}/></button>
+      </div>
+      {groupsError&&<p className="attendance-error">Falha ao carregar grupos: {groupsError}. A busca continua disponível.</p>}
+      {readyVisits.filter(v=>v.id!==attachedBath?.id).length>0&&<section className="stitch-ready" aria-label="Pets prontos para o caixa">
+        <div className="stitch-ready-heading"><strong><Droplets size={18}/> Banho e Tosa Prontos ({readyVisits.filter(v=>v.id!==attachedBath?.id).length})</strong><small>Clique para incluir no carrinho</small></div>
+        <div className="stitch-ready-grid">{readyVisits.filter(v=>v.id!==attachedBath?.id).map(visit=><button key={visit.id} type="button" className="stitch-ready-pet" disabled={!cashBelongsToOperator||!!pending} onClick={()=>attachVisit(visit)}><span className="stitch-ready-avatar"><PawPrint size={23}/></span><span className="stitch-ready-copy"><strong>{visit.pet.name}</strong><small>{visit.pet.customer.name} · {visit.lines.map(l=>l.name).join(' + ')}</small></span><span className="stitch-ready-price">+ {money(visit.lines.reduce((total,l)=>total+Number(l.unitPrice),0))}</span></button>)}</div>
+      </section>}
+      <div className="stitch-products-heading"><h3>{attendanceGroupId ? attendanceGroups.find(g=>g.id===attendanceGroupId)?.name || 'Produtos do grupo':'Produtos disponíveis'}</h3><span>{search.trim() ? `${products.length} encontrados` : 'Clique para adicionar'}</span></div>
+      <div className="stitch-products-grid">
+        {(search.trim()?products:attendanceGroupId?attendanceGroups.find(g=>g.id===attendanceGroupId)?.products||[]:products).map(p=><button className="stitch-product" type="button" key={p.id} disabled={!cashBelongsToOperator||!!pending} onClick={()=>p.saleType==='WEIGHT'?(setWeightProduct(p),setWeight('0,500')):addItem(p)}>
+          <span className="stitch-product-icon"><AttendanceIcon icon={p.saleType==='WEIGHT'?'shapes':'paw-print'} size={23}/></span>
+          <span className="stitch-product-copy"><small>Cód. {p.code}{p.controlStock?` · Est: ${fmt(Number(p.currentStock))}`:''}</small><strong>{p.name}</strong><span className="stitch-product-foot"><b>{money(p.salePrice)}</b><span><Plus size={14}/> Adicionar</span></span></span>
+        </button>)}
+        {(!search.trim()&&!attendanceGroupId&&products.length===0||search.trim()&&products.length===0||attendanceGroupId&&!search.trim()&&!(attendanceGroups.find(g=>g.id===attendanceGroupId)?.products.length))&&<div className="attendance-empty">Nenhum produto disponível nesta seleção. Confira o cadastro ou tente outra pesquisa.</div>}
+      </div>
+    </section>
+    <section className="rightpane panel stitch-checkout">
+      <div className="stitch-cart-heading"><strong><ShoppingCart size={19}/> Carrinho Atual <span>{cart.length} {cart.length===1?'item':'itens'}</span></strong><button className="stitch-cancel" disabled={!!pending||!cart.length} onClick={()=>{setCart([]);setAttachedBath(null)}}><Trash2 size={15}/> Cancelar</button></div>
+      <div className="bath-checkout-tools stitch-bath-checkout"><button className="bath-btn bath-outline" disabled={!cashBelongsToOperator||!!pending} onClick={()=>void loadReady()}><PawPrint size={16}/> Consultar banhos prontos</button>{attachedBath&&<div className="bath-attached"><strong>🐾 {attachedBath.pet.name} — {attachedBath.pet.customer.name}</strong><button disabled={!!pending} onClick={detachVisit}>Remover</button></div>}{showReady&&<div className="bath-checkout-picker"><div className="bath-checkout-head"><b>Pets prontos</b><button onClick={()=>setShowReady(false)}><X size={16}/></button></div>{readyVisits.map(visit=><button className="bath-ready-item" key={visit.id} onClick={()=>attachVisit(visit)}><strong>{visit.pet.name}</strong><small>{visit.pet.customer.name} · {visit.lines.map(l=>l.name).join(', ')}</small><b>{money(visit.lines.reduce((t,l)=>t+Number(l.unitPrice),0))}</b></button>)}{!readyVisits.length&&<p>Nenhum pet aguardando pagamento.</p>}</div>}</div>
+      <div className="cart stitch-cart-list">{cart.length===0?<div className="empty"><ShoppingCart size={36}/><h3>Carrinho vazio</h3><p>Selecione produtos ou banhos prontos.</p></div>:cart.map(x=><div className={`cartitem stitch-cart-item${attachedBath?.lines.some(l=>l.productId===x.product.id)?' service-item':''}`} key={x.product.id}>
+        <div className="carttop"><div><strong>{x.product.name}</strong><small>{money(x.product.salePrice)} / {x.product.unit}</small></div><button className="remove" aria-label={`Remover ${x.product.name}`} disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>setCart(v=>v.filter(a=>a.product.id!==x.product.id))}><Trash2 size={16}/></button></div>
+        <div className="cartbottom"><div className="qty">{x.product.saleType==='UNIT'?<><button aria-label={`Diminuir ${x.product.name}`} disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>editQuantity(x.product.id,-1)}><Minus size={14}/></button><strong>{x.quantity}</strong><button aria-label={`Aumentar ${x.product.name}`} disabled={!!pending||!!attachedBath?.lines.some(l=>l.productId===x.product.id)} onClick={()=>editQuantity(x.product.id,1)}><Plus size={14}/></button></>:<span>{fmt(x.quantity)} kg</span>}</div><strong>{money(calculateItem(x))}</strong></div>
+      </div>)}</div>
+      <div className="stitch-grand-total"><span>TOTAL A PAGAR</span><strong>{money(total)}</strong></div>
+      <div className="payment stitch-payment"><span>Forma de pagamento</span><div className="paymentbuttons">{paymentMethods.map(p=><button key={p.id} disabled={!!pending} className={payment===p.id?'selected':''} onClick={()=>setPayment(p.id)}>{p.id==='PIX'?<QrCode size={18}/>:p.id==='CASH'?<Banknote size={18}/>:<CreditCard size={18}/>} {p.label}</button>)}</div>
+        {payment==='CASH'&&<div className="stitch-cash-received"><label>Valor recebido (R$)<input inputMode="decimal" disabled={!!pending} value={received} onChange={e=>setReceived(e.target.value)} placeholder="Ex.: 100,00"/></label><button type="button" disabled={!!pending} onClick={()=>setReceived(total.toFixed(2).replace('.',','))}>Valor exato</button><div className="stitch-cash-change"><span>Troco ao cliente</span><strong>{money(Math.max(0,Number(decimal(received)||0)-total))}</strong></div></div>}
+      </div>
+      <div className="total stitch-finalize"><button className="primary" disabled={!cashBelongsToOperator||!cart.length||busy||!can('pos.sell')} onClick={()=>void finalize()}>{busy?<LoaderCircle size={18} className="spin"/>:<CheckCircle2 size={18}/>} {pending?'Reenviar mesma venda':'RECEBER PAGAMENTO'}</button><small>Totais e estoque validados pela API na confirmação.</small>{lastSale&&<small>Última venda confirmada: #{lastSale.number}</small>}</div>
+    </section>
+  </div>}
   {page==='caixa'&&<CashControl cash={cash} terminalCode={terminalCode} ownsCash={cashBelongsToOperator} busy={busy} pending={!!pending} cartCount={cart.length} can={can} onAction={setCashModal} onRefreshCash={refreshCash} onError={setError}/>}
 </div></main>
   {cashLoginAlert && <div className="overlay cash-login-overlay" role="presentation">
