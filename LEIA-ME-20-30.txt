@@ -1,0 +1,40 @@
+FOFUXOS GESTÃO - ETAPA 20.30
+===========================
+
+GERENCIAL WEB
+- Pop-ups de Perfis e Usuários passam para portal no body, ficando acima do cabeçalho fixo.
+- Janelas altas usam altura limitada à tela e rolagem interna.
+- Estilos globais de correção para formulários e modais de fornecedores, estoque, compras, produtos, financeiro e relatórios.
+- Estilo claro e escuro preservados.
+
+PDV DESKTOP
+- Corrige o painel branco de pets prontos no modo escuro.
+- Diálogos de confirmação próprios do Fofuxos para venda, retirada/cancelamento de atendimento,
+  saída/entrega/recebimento de delivery.
+- Melhora aparência dos avisos de erro e sucesso no caixa.
+- Não modifica endpoints, cálculos de preço ou movimentações no banco.
+
+INSTALAÇÃO
+1) Faça backup e feche Gerencial Web e PDV Desktop.
+2) Extraia o ZIP inteiro em C:\Fofuxos-PetShop, mantendo a pasta PACOTE_20_30.
+3) No PowerShell:
+   cd C:\Fofuxos-PetShop
+   node .\INSTALAR-FOFUXOS-20-30.cjs
+4) No terminal Web:
+   cd C:\Fofuxos-PetShop\web
+   npm.cmd run build
+   npm.cmd run dev
+5) No terminal Desktop (em outro terminal):
+   cd C:\Fofuxos-PetShop\pdv-desktop
+   npm.cmd run build
+   npm.cmd run dev
+6) Mantenha a API e PostgreSQL já iniciados.
+
+SEGURANÇA
+- Instalação interrompida sem modificar nada se os arquivos principais foram alterados
+  desde o ZIP oficial 20.29. Isso evita descartar personalizações; nesse caso,
+  envie os arquivos alterados e adaptamos o patch.
+- Antes de substituir, cria cópias em BACKUPS_FOFUXOS.
+- Não precisa executar migrations.
+- Teste as vendas e saídas de estoque somente em banco de homologação.
+- O build completo e testes com os seus dados devem ser feitos no Windows.

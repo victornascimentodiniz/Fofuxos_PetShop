@@ -1,0 +1,57 @@
+FOFUXOS GESTÃO — ETAPA 20.31 — CONTAS A PAGAR / RECEBER
+======================================================
+
+ESCOPO
+- Duas novas telas independentes no Gerencial Web:
+    /financeiro/receber  — Contas a Receber
+    /financeiro/pagar    — Contas a Pagar
+- A rota /financeiro existente continua como Visão Financeira.
+- Navegação com três opções dentro da sidebar Financeiro.
+- Relatórios fiscais, NF-e e NFC-e não são adicionados.
+- Não altera API, banco de dados, migrations ou PDV Desktop.
+
+FUNCIONALIDADES
+- Total de contas em aberto, pagas/recebidas, canceladas e número de registros do filtro.
+- Lançamento manual em cada tela; tipo fixo PAYABLE/RECEIVABLE.
+- Vinculação de compras a contas a pagar, evitando criar obrigações duplicadas.
+- Filtro por status e pesquisa local nos 20 registros da página atual.
+- Paginação vinculada à API.
+- Identificação visual de contas vencidas.
+- Confirmações personalizadas para baixa ou cancelamento.
+- Respeita as permissões finance.view, finance.expense, finance.income,
+  finance.settlement, finance.reverse.
+- Modal em portal para não ficar cortado por containers do Web.
+- Modo claro e escuro.
+
+IMPORTANTE — BAIXA GERENCIAL
+A baixa financeira é registrada na tabela financeira existente. Não finaliza venda,
+não cria pagamento de venda nem altera automaticamente o saldo da gaveta do PDV.
+Os registros do financeiro são distintos das vendas do Desktop.
+
+INSTALAÇÃO (Windows PowerShell)
+1. Antes de instalar, faça backup da pasta web ou confirme commit atual no Git.
+2. Extraia TODO o ZIP no diretório C:\Fofuxos-PetShop
+   (deve aparecer C:\Fofuxos-PetShop\PACOTE_20_31\web\src\pages\FinanceAccounts.tsx)
+3. No PowerShell:
+   cd C:\Fofuxos-PetShop
+   node .\INSTALAR-FOFUXOS-FINANCEIRO-20-31.cjs
+4. Depois:
+   cd C:\Fofuxos-PetShop\web
+   npm.cmd run build
+   npm.cmd run dev
+5. Abra http://localhost:5173/financeiro/receber e
+   http://localhost:5173/financeiro/pagar
+
+Já com API e PostgreSQL funcionando. Não precisa executar migrations.
+
+SEGURANÇA
+O instalador cria backup dos arquivos alterados em BACKUPS_FOFUXOS/.
+Se a estrutura atual do projeto divergir do modelo esperado, o instalador
+interrompe sem sobrescrever seus arquivos.
+
+VALIDAÇÃO REALIZADA
+- Instalação e reexecução simuladas em projeto de referência: OK.
+- Verificação isolada de TypeScript das novas páginas: OK (tsc 5.8.3).
+- Build completo do Web: não concluído nesta cópia por erros preexistentes
+  de tipagem em web/src/pages/CustomersPets.tsx.
+- O build do seu Windows e o comportamento com PostgreSQL devem ser conferidos.

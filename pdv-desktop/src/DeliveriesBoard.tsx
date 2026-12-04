@@ -1,5 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {api, money} from './api'
+import PosConfirmDialog from './PosConfirmDialog'
+import './fofuxos-20-30.css'
 import {Truck,CheckCircle2,Wallet,RefreshCw,Plus,Trash2,AlertTriangle} from 'lucide-react'
 
 type Line={id:string;productId:string;name:string;unitPrice:string;quantity?:string}
@@ -30,6 +32,7 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [confirmTask,setConfirmTask]=useState<{type:'dispatch'|'deliver'|'payment';id:string}|null>(null)
  const [payment,setPayment]=useState<Payment>('PIX')
  const [cashReceived,setCashReceived]=useState('')
  const [editing,setEditing]=useState(false)
@@ -42,9 +45,10 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
  const [requestIds,setRequestIds]=useState<Record<string,string>>({})
  const [paymentUncertain,setPaymentUncertain]=useState<string|null>(null)
  const inflight=useRef(false)
+ const createRef=useRef<HTMLDetailsElement>(null)
  const load=useCallback(async()=>{
-  const [d,r]=await Promise.all([api<Delivery[]>('GET','/bath/deliveries'),api<Ready[]>('GET','/bath/ready')]);setOrders(d);setReady(r);setSelectedId(current=>current||d[0]?.id||'')
- },[])
+  const [d,r]=await Promise.all([api<Delivery[]>('GET',`/bath/deliveries?terminalCode=${encodeURIComponent(terminalCode)}`),api<Ready[]>('GET',`/bath/ready?terminalCode=${encodeURIComponent(terminalCode)}&fulfillmentMode=DELIVERY`)]);setOrders(d);setReady(r);setSelectedId(current=>d.some(o=>o.id===current)?current:(d[0]?.id||''))
+ },[terminalCode])
  useEffect(()=>{void load().catch(e=>setError(errorText(e)))},[load])
  useEffect(()=>{void api<Product[]>('GET',`/pos/sales/products?search=${encodeURIComponent(productSearch)}`).then(setProducts).catch(()=>{})},[productSearch])
  const selected=useMemo(()=>orders.find(o=>o.id===selectedId),[orders,selectedId])
@@ -76,24 +80,24 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
  }
  const saveEdit=(o:Delivery)=>void perform(async()=>{
   if(!editDriver.trim()||!editAddress.trim())throw new Error('Informe entregador e endereco.');
-  await api('POST',`/bath/deliveries/${o.id}/update`,{driverName:editDriver.trim(),address:editAddress.trim(),items:editItems.map(i=>({productId:i.product.id,quantity:i.quantity}))})
+  await api('POST',`/bath/deliveries/${o.id}/update`,{terminalCode,driverName:editDriver.trim(),address:editAddress.trim(),items:editItems.map(i=>({productId:i.product.id,quantity:i.quantity}))})
   setEditing(false)
  },'Pedido atualizado. Confira o resumo antes de liberar a saida.')
  const create=()=>void perform(async()=>{
   if(!selectedVisit||!driver.trim()||!address.trim())throw new Error('Selecione um pet pronto, entregador e endereço.')
-  const order=await api<Delivery>('POST','/bath/deliveries',{visitId:selectedVisit,driverName:driver.trim(),address:address.trim(),items:items.map(i=>({productId:i.product.id,quantity:i.quantity}))})
+  const order=await api<Delivery>('POST','/bath/deliveries',{terminalCode,visitId:selectedVisit,driverName:driver.trim(),address:address.trim(),items:items.map(i=>({productId:i.product.id,quantity:i.quantity}))})
   setSelectedId(order.id);setSelectedVisit('');setDriver('');setAddress('');setItems([])
  },'Entrega preparada. Confira os produtos e confirme a saída quando o entregador retirar o pet.')
- const dispatch=(o:Delivery)=>{if(!window.confirm(`Confirmar saída de ${o.visit.pet.name}?\nA baia ficará livre e ${o.items.length} produto(s) terão baixa definitiva de estoque.`))return;void perform(()=>api('POST',`/bath/deliveries/${o.id}/dispatch`,{}),'Saída registrada; baia liberada. Pagamento e confirmação de entrega seguem separados.')}
- const confirm=(o:Delivery)=>{if(!window.confirm(`Confirmar que ${o.visit.pet.name} foi entregue ao destinatário?`))return;void perform(()=>api('POST',`/bath/deliveries/${o.id}/confirm`,{recipient:recipient.trim(),notes:deliveryNote.trim()}),'Entrega confirmada. Caso não tenha pagamento, a pendência financeira permanece.')}
- const settle=async(o:Delivery)=>{
+ const dispatch=(o:Delivery)=>setConfirmTask({type:'dispatch',id:o.id})
+ const confirm=(o:Delivery)=>setConfirmTask({type:'deliver',id:o.id})
+ const settle=async(o:Delivery,approved=false)=>{
   if(busy||!canSell||!cashReady)return setError('Abra o caixa com um operador autorizado para registrar o recebimento.')
   const total=totalOrder(o)
   if(o.saleId)return setError('Esta entrega já está paga.')
   if(!['OUT_FOR_DELIVERY','DELIVERED'].includes(o.status))return setError('Confirme a saída para entrega antes de receber.')
   const received=parseCash(cashReceived)
   if(payment==='CASH'&&(!Number.isFinite(received)||received<total))return setError('Dinheiro recebido é inferior ao total.')
-  if(!window.confirm(`Confirmar recebimento de ${money(total)} via ${payment}?\nCheque o pagamento com o cliente antes de registrar.`))return
+  if(!approved){setConfirmTask({type:'payment',id:o.id});return}
   if(inflight.current)return;inflight.current=true;setBusy(true);setError('')
   const id=requestIds[o.id]||crypto.randomUUID();setRequestIds(prev=>({...prev,[o.id]:id}))
   try{
@@ -103,12 +107,25 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
   }catch(e){setPaymentUncertain(o.id);setError(`${errorText(e)} Se houve queda de conexão, não gere outro pedido: confira a entrega antes de reenviar. O mesmo identificador será reutilizado.`)}
   finally{inflight.current=false;setBusy(false)}
  }
+ const confirmCurrentTask=()=>{
+  const task=confirmTask
+  setConfirmTask(null)
+  if(!task) return
+  const o=orders.find(order=>order.id===task.id)
+  if(!o){setError('Entrega não encontrada. Atualize a lista.');return}
+  if(task.type==='dispatch') void perform(()=>api('POST',`/bath/deliveries/${o.id}/dispatch`,{terminalCode}),'Saída registrada; baia liberada. Pagamento e confirmação de entrega seguem separados.')
+  else if(task.type==='deliver') void perform(()=>api('POST',`/bath/deliveries/${o.id}/confirm`,{terminalCode,recipient:recipient.trim(),notes:deliveryNote.trim()}),'Entrega confirmada. Caso não tenha pagamento, a pendência financeira permanece.')
+  else void settle(o,true)
+ }
+ const taskOrder=confirmTask?orders.find(order=>order.id===confirmTask.id):null
  return <div className="delivery-page">
+  <PosConfirmDialog open={!!confirmTask} intent={confirmTask?.type==='dispatch'?'warning':'payment'} title={confirmTask?.type==='dispatch'?'Confirmar saída para entrega':confirmTask?.type==='deliver'?'Confirmar entrega do pet':'Confirmar recebimento da entrega'} summary={taskOrder?.visit.pet.name} description={confirmTask?.type==='dispatch'?`A baia será liberada e ${taskOrder?.items.length??0} mercadoria(s) terão baixa de estoque.`:confirmTask?.type==='deliver'?'O pet será marcado como entregue. Isso não registra pagamento automaticamente.':`Total: ${money(taskOrder?totalOrder(taskOrder):0)} • ${payment==='CASH'?'Dinheiro':payment==='PIX'?'Pix':payment==='DEBIT_CARD'?'Débito':'Crédito'}. Confira o recebimento antes de continuar.`} warning={confirmTask?.type==='dispatch'?'O estoque será movimentado definitivamente no momento da saída.':undefined} confirmText={confirmTask?.type==='dispatch'?'Confirmar saída':confirmTask?.type==='deliver'?'Confirmar entrega':'Registrar pagamento'} busy={busy} onCancel={()=>setConfirmTask(null)} onConfirm={confirmCurrentTask} />
   <div className="delivery-head"><div><h2><Truck size={25}/> Entregas e Recebimentos</h2><p>Baia, saída, entrega e pagamento são situações independentes.</p></div><button className="bath-btn bath-outline" disabled={busy} onClick={()=>void load().catch(e=>setError(errorText(e)))}><RefreshCw size={16}/> Atualizar</button></div>
   <div className="delivery-stats"><div><small>Em preparação / rota</small><strong>{orders.filter(o=>o.status==='PREPARING'||o.status==='OUT_FOR_DELIVERY').length}</strong></div><div><small>Entregues sem receber</small><strong>{orders.filter(o=>o.status==='DELIVERED'&&!o.saleId).length}</strong></div><div><small>Saldo pendente</small><strong>{money(pendingTotal)}</strong></div></div>
   {error&&<div className="delivery-error"><AlertTriangle size={17}/>{error}</div>}{notice&&<div className="delivery-notice">{notice}</div>}
   <div className="stitch-delivery-filters" aria-label="Filtrar entregas"><button className={filter==='ALL'?'active':''} onClick={()=>setFilter('ALL')}>Todas ({orders.length})</button><button className={filter==='PREPARING'?'active':''} onClick={()=>setFilter('PREPARING')}>Em preparação</button><button className={filter==='OUT_FOR_DELIVERY'?'active':''} onClick={()=>setFilter('OUT_FOR_DELIVERY')}>Em rota</button><button className={filter==='UNPAID'?'active':''} onClick={()=>setFilter('UNPAID')}>Pagamento pendente</button></div>
-  <div className="delivery-cols"><details className="delivery-new-wrap"><summary><Plus size={17}/> Preparar nova entrega</summary><section className="delivery-card delivery-create"><h3>Preparar nova entrega</h3><p>Somente atendimentos prontos e ainda não vinculados a pedido de entrega.</p>
+  {ready.length>0&&<section className="delivery-ready-queue"><div><h3>Prontos para entrega ({ready.length})</h3><p>Selecione o pet para preencher ou editar as informações antes de preparar a entrega.</p></div><div className="delivery-ready-cards">{ready.map(v=><button type="button" key={v.id} className={'delivery-ready-card '+(selectedVisit===v.id?'active':'')} onClick={()=>{setSelectedVisit(v.id);setAddress(formattedAddress(v.pet.customer));createRef.current?.setAttribute('open','');setError('')}}><strong>{v.pet.name}</strong><small>{v.pet.customer.name}</small><span>Preparar entrega</span></button>)}</div></section>}
+  <div className="delivery-cols"><details ref={createRef} className="delivery-new-wrap"><summary><Plus size={17}/> Preparar nova entrega</summary><section className="delivery-card delivery-create"><h3>Preparar nova entrega</h3><p>Somente pets marcados como <strong>Entrega externa</strong> e prontos, vinculados ao caixa atual.</p>
    <label>Pet pronto<select value={selectedVisit} onChange={e=>{const id=e.target.value;setSelectedVisit(id);const customer=ready.find(v=>v.id===id)?.pet.customer;setAddress(customer?formattedAddress(customer):'')}}><option value="">Selecione um atendimento</option>{ready.map(v=><option key={v.id} value={v.id}>{v.pet.name} — {v.pet.customer.name} ({money(v.lines.reduce((n,l)=>n+Number(l.unitPrice),0))})</option>)}</select></label>
    <label>Entregador<input value={driver} onChange={e=>setDriver(e.target.value)} maxLength={120} placeholder="Nome do funcionário"/></label>
    <label>Endereço da entrega<input value={address} onChange={e=>setAddress(e.target.value)} maxLength={300} placeholder="Rua, número, bairro e cidade"/></label>
@@ -117,7 +134,7 @@ export default function DeliveriesBoard({canSell,cashReady,terminalCode,afterPay
    {items.map(i=><div className="delivery-added" key={i.product.id}><span>{i.product.name} · {i.quantity} × {money(i.product.salePrice)}</span><button onClick={()=>setItems(old=>old.filter(x=>x.product.id!==i.product.id))}><Trash2 size={16}/></button></div>)}
    <button className="bath-btn bath-green delivery-wide" disabled={busy||!canSell||!selectedVisit} onClick={create}>Preparar pedido</button>
    <small>Endereço preenchido pelo tutor quando disponível; confira e edite se necessário. Preparar não movimenta o estoque.</small>
-  </section></details><section className="delivery-card delivery-tracking"><h3>Acompanhar entregas</h3>{orders.length===0&&<p>Nenhuma entrega cadastrada.</p>}
+  </section></details><section className="delivery-card delivery-tracking"><h3>Acompanhar entregas</h3>{orders.length===0&&<p>Nenhuma entrega preparada neste caixa. As entregas de turnos anteriores continuam no histórico gerencial do Web.</p>}
   <div className="delivery-list">{visibleOrders.map(o=><button className={'delivery-order '+(selectedId===o.id?'delivery-selected':'')} key={o.id} onClick={()=>{setSelectedId(o.id);setRecipient('');setDeliveryNote('');setCashReceived('');setPayment('PIX');setEditing(false)}}><span><b>{o.visit.pet.name}</b><small>{o.visit.pet.customer.name} · {o.driverName}</small></span><span><b>{money(totalOrder(o))}</b><small>{statusText[o.status]} · {o.saleId?'Pago':'A receber'}</small></span></button>)}</div>
   {selected&&<div className="delivery-selected-info"><h3>🐾 {selected.visit.pet.name}</h3><p><strong>Entregador:</strong> {selected.driverName}</p><p><strong>Destino:</strong> {selected.address}</p>
    <h4>Serviços</h4>{selected.visit.lines.map(l=><div className="delivery-row" key={l.id}><span>{l.name}</span><b>{money(l.unitPrice)}</b></div>)}

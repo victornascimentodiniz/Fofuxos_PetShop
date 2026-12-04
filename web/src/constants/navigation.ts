@@ -150,6 +150,18 @@ export const navigation: NavigationGroup[] = [
         icon: Wallet,
         permission: 'finance.view',
       },
+      {
+        label: 'Contas a receber',
+        path: '/financeiro/receber',
+        icon: Wallet,
+        permission: 'finance.view',
+      },
+      {
+        label: 'Contas a pagar',
+        path: '/financeiro/pagar',
+        icon: Wallet,
+        permission: 'finance.view',
+      },
     ],
   },
 
@@ -168,7 +180,7 @@ export const navigation: NavigationGroup[] = [
   },
 
   {
-    title: 'RELATÓRIOS E AUDITORIA',
+    title: 'RELATÓRIOS',
     icon: ChartNoAxesCombined,
     collapsible: true,
     items: [
@@ -178,12 +190,6 @@ export const navigation: NavigationGroup[] = [
         icon: ChartNoAxesCombined,
         permission: 'reports.view',
       },
-      {
-        label: 'Auditoria',
-        path: '/auditoria',
-        icon: ClipboardList,
-        permission: 'audit.view',
-      },
     ],
   },
 
@@ -192,6 +198,12 @@ export const navigation: NavigationGroup[] = [
     icon: Shield,
     collapsible: true,
     items: [
+      {
+        label: 'Auditoria',
+        path: '/auditoria',
+        icon: ClipboardList,
+        permission: 'audit.view',
+      },
       {
         label: 'Usuários',
         path: '/usuarios',

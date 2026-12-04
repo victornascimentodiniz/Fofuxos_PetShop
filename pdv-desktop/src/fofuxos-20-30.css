@@ -1,0 +1,73 @@
+/* Fofuxos PDV — Etapa 20.30. Importado depois do tema anterior. */
+/* Pets prontos: correção do painel branco sobre fundo escuro. */
+.stitch-workspace.stitch-dark .bath-checkout-picker,
+.stitch-workspace.stitch-dark .bath-checkout-head {
+  background:#172a3f !important; color:#f1f7ff !important; border-color:#3b526a !important;
+}
+.stitch-workspace.stitch-dark .bath-checkout-head strong,
+.stitch-workspace.stitch-dark .bath-checkout-head b,
+.stitch-workspace.stitch-dark .bath-checkout-picker p {color:#e4f1fc !important;}
+.stitch-workspace.stitch-dark .bath-checkout-head button {color:#d8e8f7 !important;}
+.stitch-workspace.stitch-dark .bath-ready-item {
+  background:#20374e !important; color:#f2f6fc !important; border-color:#41617e !important;
+}
+.stitch-workspace.stitch-dark .bath-ready-item:hover,
+.stitch-workspace.stitch-dark .bath-ready-item:focus-visible {background:#294a5d !important; border-color:#7fc4bc !important;}
+.stitch-workspace.stitch-dark .bath-ready-item strong {color:#f5faff !important;}
+.stitch-workspace.stitch-dark .bath-ready-item small {color:#c4d6e8 !important;}
+.stitch-workspace.stitch-dark .bath-ready-item b {color:#7ff2c0 !important;}
+
+/* Alertas personalizados em substituição às mensagens sem identidade visual. */
+.stitch-workspace .mainbody > .fofuxos-feedback,
+.stitch-workspace .mainbody > .notice.fofuxos-feedback,
+.stitch-workspace .mainbody > .errorline.fofuxos-feedback {
+  display:flex; gap:12px; align-items:center; padding:13px 16px; margin:11px 0;
+  border-radius:14px; font-weight:650; font-size:12px; line-height:1.45;
+  border:1px solid #acdfca; color:#11684b; background:#e7f8f0;
+}
+.stitch-workspace .mainbody > .errorline.fofuxos-feedback {background:#fff0f0;border-color:#f0c5cb;color:#a23549;}
+.stitch-workspace .mainbody > .fofuxos-feedback span {flex:1;}
+.stitch-workspace .mainbody > .fofuxos-feedback button {background:transparent;border:0;color:inherit;padding:4px;cursor:pointer;}
+.stitch-workspace.stitch-dark .mainbody > .notice.fofuxos-feedback {background:#123d33;border-color:#306f57;color:#ccffe3;}
+.stitch-workspace.stitch-dark .mainbody > .errorline.fofuxos-feedback {background:#4a2631;border-color:#8c4b5d;color:#ffe2e9;}
+
+/* Diálogos independentes do contexto visual do React (portal). */
+.fofuxos-confirm-overlay {
+  position:fixed; inset:0; z-index:2147483000; background:rgba(8,17,30,.66);
+  backdrop-filter:blur(5px); overflow-y:auto; display:flex; align-items:safe center;
+  justify-content:center; padding:18px; box-sizing:border-box;
+}
+.fofuxos-confirm-card {
+  --dialog-bg:#fff; --dialog-text:#16243a; --dialog-muted:#526178;
+  --dialog-stroke:#e2e8f0; --dialog-soft:#f2f6fa;
+  width:min(100%,470px); flex-shrink:0; box-sizing:border-box;
+  margin:auto; padding:25px 27px 23px;
+  border-radius:24px; background:var(--dialog-bg); color:var(--dialog-text);
+  border:1px solid var(--dialog-stroke); box-shadow:0 30px 90px rgba(0,0,0,.35);
+  font-family:inherit;
+}
+.fofuxos-confirm-dark .fofuxos-confirm-card {
+  --dialog-bg:#192d44; --dialog-text:#eef6ff; --dialog-muted:#bacbdc;
+  --dialog-stroke:#416078; --dialog-soft:#233b53;
+}
+.fofuxos-confirm-heading{display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;}
+.fofuxos-confirm-symbol{display:grid;place-items:center;width:50px;height:50px;border-radius:16px;background:#e0f7ec;color:#04764d;}
+.fofuxos-confirm-warning .fofuxos-confirm-symbol{background:#fff0d6;color:#a15b10;}
+.fofuxos-confirm-dark .fofuxos-confirm-symbol{background:#145441;color:#94f4c2;}
+.fofuxos-confirm-dark .fofuxos-confirm-warning .fofuxos-confirm-symbol{background:#61451e;color:#ffdd9e;}
+.fofuxos-confirm-x{border:0;background:var(--dialog-soft);color:var(--dialog-muted);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;cursor:pointer;}
+.fofuxos-confirm-card h2{font-size:21px;font-weight:850;margin:0 0 12px;line-height:1.3;color:var(--dialog-text);}
+.fofuxos-confirm-card p{font-size:13px;line-height:1.6;color:var(--dialog-muted);margin:12px 0;}
+.fofuxos-confirm-summary{font-size:16px;font-weight:850;background:var(--dialog-soft);border-radius:13px;padding:14px;color:var(--dialog-text);}
+.fofuxos-confirm-advisory{display:flex;gap:9px;background:#fff6e5;color:#8c5b20;border:1px solid #edd4a3;padding:12px;border-radius:12px;font-size:12px;line-height:1.5;margin-top:16px;}
+.fofuxos-confirm-advisory svg{flex-shrink:0;}
+.fofuxos-confirm-dark .fofuxos-confirm-advisory{background:#463922;color:#ffdda7;border-color:#8d6937;}
+.fofuxos-confirm-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:23px;}
+.fofuxos-confirm-actions button{font:inherit;font-size:13px;font-weight:750;border-radius:12px;padding:12px 16px;cursor:pointer;min-height:45px;}
+.fofuxos-confirm-actions button:disabled{opacity:.5;cursor:not-allowed;}
+.fofuxos-confirm-cancel{border:1px solid var(--dialog-stroke);color:var(--dialog-text);background:var(--dialog-soft);}
+.fofuxos-confirm-approve{border:1px solid #0a8052;color:#fff;background:#087c50;}
+.fofuxos-confirm-warning .fofuxos-confirm-approve{background:#b24c4d;border-color:#b24c4d;}
+.fofuxos-confirm-approve:hover:not(:disabled){filter:brightness(1.12);}
+.fofuxos-confirm-actions button:focus-visible,.fofuxos-confirm-x:focus-visible{outline:3px solid #ec9fc6;outline-offset:2px;}
+@media(max-width:500px){.fofuxos-confirm-card{padding:20px;border-radius:18px;}.fofuxos-confirm-actions button{flex:1;}}

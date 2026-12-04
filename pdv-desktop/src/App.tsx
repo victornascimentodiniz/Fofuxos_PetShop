@@ -4,6 +4,8 @@ import { api, money, decimal, validMoney } from './api'
 import BathBoard from './BathBoard'
 import DeliveriesBoard from './DeliveriesBoard'
 import CashControl from './CashControl'
+import PosConfirmDialog from './PosConfirmDialog'
+import './fofuxos-20-30.css'
 import type { Operator, PosLoginOperator, Product, Cash, Sale } from './api'
 
 type AttendanceGroup = { id: string; name: string; icon: string; color: string; sortOrder: number; products: Product[] }
@@ -46,6 +48,7 @@ export default function App() {
   const passwordInputRef = useRef<HTMLInputElement>(null)
   const productSearchRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [saleConfirmOpen, setSaleConfirmOpen] = useState(false)
   const [page, setPage] = useState<Page>('venda')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -68,7 +71,19 @@ export default function App() {
   const [opening, setOpening] = useState('100.00')
   const [closeAmount, setCloseAmount] = useState('')
   const [closeNotes, setCloseNotes] = useState('')
+  const [closeBlockers, setCloseBlockers] = useState<string[]>([])
+  const [closeChecking, setCloseChecking] = useState(false)
   const [cashModal, setCashModal] = useState<'open' | 'close' | 'supply' | 'withdrawal' | null>(null)
+  useEffect(() => {
+    if (cashModal !== 'close') { setCloseBlockers([]); return }
+    let active = true
+    setCloseChecking(true)
+    void api<{ canClose: boolean; blockers: string[] }>('GET', `/pos/cash/closing-check?terminalCode=${terminalCode}`)
+      .then(data => { if (active) setCloseBlockers(data.blockers) })
+      .catch(e => { if (active) setCloseBlockers([readError(e)]) })
+      .finally(() => { if (active) setCloseChecking(false) })
+    return () => { active = false }
+  }, [cashModal])
   const [movementAmount, setMovementAmount] = useState('')
   const [movementReason, setMovementReason] = useState('')
   const [payment, setPayment] = useState<Payment>('PIX')
@@ -160,7 +175,7 @@ export default function App() {
   useEffect(() => {
     if (!operator || page !== 'venda') return
     let cancelled = false
-    void api<ReadyVisit[]>('GET', '/bath/ready')
+    void api<ReadyVisit[]>('GET', `/bath/ready?terminalCode=${terminalCode}&fulfillmentMode=PICKUP`)
       .then(visits => { if (!cancelled) setReadyVisits(visits) })
       .catch(() => { if (!cancelled) setReadyVisits([]) })
     return () => { cancelled = true }
@@ -206,7 +221,7 @@ export default function App() {
     await window.fofuxos.clearSession(); setOperator(null); setCart([]);setAttachedBath(null); setCash(null); setCashLoginAlert(null); setNotice(''); setError('')
   }
   async function loadReady() {
-    try {setReadyVisits(await api<ReadyVisit[]>('GET','/bath/ready'));setShowReady(true);setError('')}
+    try {setReadyVisits(await api<ReadyVisit[]>('GET',`/bath/ready?terminalCode=${terminalCode}&fulfillmentMode=PICKUP`));setShowReady(true);setError('')}
     catch(e){setError(readError(e))}
   }
   function attachVisit(visit: ReadyVisit) {
@@ -268,6 +283,7 @@ export default function App() {
       }
       setCashModal(null); setMovementAmount(''); setMovementReason(''); setCloseNotes('')
       const currentCash = await refreshCash()
+      void refreshLoginOperators()
       if (cashModal === 'open' && currentCash?.openedById === operator?.id) {
         setCashLoginAlert(null)
         setPage('venda')
@@ -290,6 +306,12 @@ export default function App() {
       payments: [{ method: payment, amount: total.toFixed(2), ...(payment === 'CASH' ? { receivedAmount: Number(decimal(received)).toFixed(2) } : {}) }],
     }
   }
+  function requestFinalize() {
+    if (busy || !cashBelongsToOperator || !can('pos.sell')) return
+    if (pending) { void finalize(); return } // Reenvio idempotente da mesma transação
+    try { buildSale(); setError(''); setSaleConfirmOpen(true) }
+    catch (e) { setError(readError(e)) }
+  }
   async function finalize() {
     if (!cashBelongsToOperator || !can('pos.sell') || busy) {
       if (!cashBelongsToOperator) { setPage('caixa'); setError('Abra seu caixa antes de finalizar uma venda.') }
@@ -297,7 +319,6 @@ export default function App() {
     }
     let sale: PendingSale
     try { sale = pending || buildSale() } catch (e) { setError(readError(e)); return }
-    if (!pending && !window.confirm(`Confirmar venda de ${money(total)} via ${payment}?\n\nATENÇÃO: esta operação grava uma venda real, registra o pagamento e desconta o estoque no banco de dados. Para Pix/cartão, confirme o recebimento antes.`)) return
     setPending(sale); setBusy(true); setError(''); setNotice('')
     try {
       const result = await api<Sale>('POST', '/pos/sales', sale)
@@ -354,10 +375,11 @@ export default function App() {
                 {operatorsLoading ? <p className="stitch-login-empty"><LoaderCircle className="spin" size={17}/> Buscando operadores...</p> :
                  loginOperators.length === 0 ? <p className="stitch-login-empty">Nenhum operador encontrado. Digite seu usuário abaixo.</p> :
                  loginOperators.map((person, idx) => (
-                   <button key={person.username} type="button" className={`stitch-login-person ${username === person.username ? 'selected' : ''}`} disabled={busy} onClick={() => selectLoginOperator(person)} aria-pressed={username === person.username}>
+                   <button key={person.username} type="button" className={`stitch-login-person ${username === person.username ? 'selected' : ''} ${person.cashOpen ? 'has-open-cash' : ''}`} disabled={busy} onClick={() => selectLoginOperator(person)} aria-pressed={username === person.username}>
                      <span className={`stitch-login-avatar stitch-login-avatar-${idx % 4}`}>{person.name.trim().slice(0,2).toLocaleUpperCase('pt-BR')}</span>
                      <strong title={person.name}>{person.name}</strong>
                      <small title={person.username}>@{person.username}</small>
+                     {person.cashOpen && <span className="stitch-operator-cash-open"><Unlock size={12}/> Caixa aberto{person.terminalCode ? ` · ${person.terminalCode}` : ''}</span>}
                      {username === person.username && <CheckCircle2 className="stitch-login-person-check" size={14}/>}
                    </button>
                  ))}
@@ -406,9 +428,9 @@ export default function App() {
           <span className={'pill '+(cashBelongsToOperator?'pillgreen':'pillgray')}>{cash?<Unlock size={16}/>:<Lock size={16}/>} Caixa {cashBelongsToOperator?'aberto':cash?'ocupado':'fechado'}</span>
         </div>
       </header>
-      <div className="mainbody"><details className="stitch-safety"><summary><AlertTriangle size={14}/> Ambiente de testes — operações gravam dados reais</summary><p>Finalize vendas e pagamentos somente após conferir os valores. Teste em banco de homologação antes de utilizar no atendimento real.</p></details>{error&&<div className="errorline"><AlertTriangle size={18}/><span>{error}</span><button onClick={()=>setError('')}><X size={18}/></button></div>}{notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={18}/></button></div>}
-  {page==='banho'&&<BathBoard />}
-  {page==='entregas'&&<DeliveriesBoard canSell={can('pos.sell')} cashReady={cashBelongsToOperator} terminalCode={terminalCode} afterPayment={async()=>{await refreshCash()}} />}
+      <div className="mainbody"><details className="stitch-safety"><summary><AlertTriangle size={14}/> Ambiente de testes — operações gravam dados reais</summary><p>Finalize vendas e pagamentos somente após conferir os valores. Teste em banco de homologação antes de utilizar no atendimento real.</p></details>{error&&<div className="errorline fofuxos-feedback"><AlertTriangle size={18}/><span>{error}</span><button onClick={()=>setError('')}><X size={18}/></button></div>}{notice&&<div className="notice fofuxos-feedback"><CheckCircle2 size={18}/><span>{notice}</span><button onClick={()=>setNotice('')}><X size={18}/></button></div>}
+  {page==='banho'&&<BathBoard key={cash?.id ?? 'sem-caixa'} terminalCode={terminalCode} canOperate={cashBelongsToOperator} onGoDeliveries={()=>setPage('entregas')}/>}
+  {page==='entregas'&&<DeliveriesBoard key={cash?.id ?? 'sem-caixa'} canSell={can('pos.sell')} cashReady={cashBelongsToOperator} terminalCode={terminalCode} afterPayment={async()=>{await refreshCash()}} />}
     {page==='venda'&&<div className="salesgrid stitch-salesgrid">
     <section className="leftpane panel panelsearch stitch-catalog">
       <div className="stitch-pos-search"><Search size={20}/><input ref={productSearchRef} autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar por nome, código ou código de barras (F2)..." aria-label="Pesquisar produtos"/><span className="search-key"><Keyboard size={13}/> F2</span></div>
@@ -442,11 +464,12 @@ export default function App() {
       <div className="payment stitch-payment"><span>Forma de pagamento</span><div className="paymentbuttons">{paymentMethods.map(p=><button key={p.id} disabled={!!pending} className={payment===p.id?'selected':''} onClick={()=>setPayment(p.id)}>{p.id==='PIX'?<QrCode size={18}/>:p.id==='CASH'?<Banknote size={18}/>:<CreditCard size={18}/>} {p.label}</button>)}</div>
         {payment==='CASH'&&<div className="stitch-cash-received"><label>Valor recebido (R$)<input inputMode="decimal" disabled={!!pending} value={received} onChange={e=>setReceived(e.target.value)} placeholder="Ex.: 100,00"/></label><button type="button" disabled={!!pending} onClick={()=>setReceived(total.toFixed(2).replace('.',','))}>Valor exato</button><div className="stitch-cash-change"><span>Troco ao cliente</span><strong>{money(Math.max(0,Number(decimal(received)||0)-total))}</strong></div></div>}
       </div>
-      <div className="total stitch-finalize"><button className="primary" disabled={!cashBelongsToOperator||!cart.length||busy||!can('pos.sell')} onClick={()=>void finalize()}>{busy?<LoaderCircle size={18} className="spin"/>:<CheckCircle2 size={18}/>} {pending?'Reenviar mesma venda':'RECEBER PAGAMENTO'}</button><small>Totais e estoque validados pela API na confirmação.</small>{lastSale&&<small>Última venda confirmada: #{lastSale.number}</small>}</div>
+      <div className="total stitch-finalize"><button className="primary" disabled={!cashBelongsToOperator||!cart.length||busy||!can('pos.sell')} onClick={requestFinalize}>{busy?<LoaderCircle size={18} className="spin"/>:<CheckCircle2 size={18}/>} {pending?'Reenviar mesma venda':'RECEBER PAGAMENTO'}</button><small>Totais e estoque validados pela API na confirmação.</small>{lastSale&&<small>Última venda confirmada: #{lastSale.number}</small>}</div>
     </section>
   </div>}
   {page==='caixa'&&<CashControl cash={cash} terminalCode={terminalCode} ownsCash={cashBelongsToOperator} busy={busy} pending={!!pending} cartCount={cart.length} can={can} onAction={setCashModal} onRefreshCash={refreshCash} onError={setError}/>}
 </div></main>
+  <PosConfirmDialog open={saleConfirmOpen} dark={desktopDark} title="Confirmar recebimento" summary={`Total da venda: ${money(total)}`} description={`Forma de pagamento: ${paymentMethods.find(p=>p.id===payment)?.label ?? payment}. Confira os itens e o valor antes de continuar.`} warning="Esta ação registra uma venda real, o pagamento e as movimentações de estoque. Para Pix ou cartão, confirme que o valor foi efetivamente recebido." confirmText="Confirmar e registrar venda" onCancel={()=>setSaleConfirmOpen(false)} onConfirm={()=>{setSaleConfirmOpen(false);void finalize()}} />
   {cashLoginAlert && <div className="overlay cash-login-overlay" role="presentation">
     <div className="modal cash-login-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cash-login-title" aria-describedby="cash-login-message">
       <div className="cash-login-dialog-icon"><Wallet size={28}/></div>
@@ -463,6 +486,6 @@ export default function App() {
     </div>
   </div>}
   {weightProduct&&<div className="overlay"><div className="modal"><div className="modaltitle"><Scale size={23}/><h3>Venda por peso</h3></div><p>{weightProduct.name}</p><label>Peso em kg</label><input value={weight} autoFocus onChange={e=>setWeight(e.target.value)} placeholder="Ex.: 2,350"/><div className="modalbuttons"><button className="secondary" onClick={()=>setWeightProduct(null)}>Cancelar</button><button className="primary" onClick={saveWeight}>Adicionar ao carrinho</button></div></div></div>}
-  {cashModal&&<div className="overlay"><div className="modal"><div className="modaltitle"><Wallet size={23}/><h3>{cashModal==='open'?'Abrir caixa':cashModal==='close'?'Fechar caixa':cashModal==='supply'?'Registrar suprimento':'Registrar sangria'}</h3></div>{cashModal==='open'?<><label>Valor inicial em dinheiro</label><input value={opening} onChange={e=>setOpening(e.target.value)}/></>:cashModal==='close'?<><p>Conferência do dinheiro físico: Pix e cartão não entram no valor contado.</p><div className="cash-hub-close-summary"><span>Dinheiro esperado</span><strong>{money(cash?.summary?.expectedCash||'0')}</strong><span>Diferença da contagem</span><strong className={Number(decimal(closeAmount||'0'))-Number(cash?.summary?.expectedCash||0)<0?'cash-hub-negative':''}>{validMoney(closeAmount)?money(Number(decimal(closeAmount))-Number(cash?.summary?.expectedCash||0)):'—'}</strong></div><label>Dinheiro contado na gaveta (R$)</label><input inputMode="decimal" value={closeAmount} onChange={e=>setCloseAmount(e.target.value)}/><label>Observação do fechamento (opcional)</label><input value={closeNotes} onChange={e=>setCloseNotes(e.target.value)} placeholder="Ex.: Conferido com o gerente"/></>:<><p>{cashModal==='supply'?'Entrada de dinheiro na gaveta. Não é uma venda.':'Retirada de dinheiro da gaveta. Não reduz o faturamento.'}</p><label>Valor (R$)</label><input inputMode="decimal" value={movementAmount} onChange={e=>setMovementAmount(e.target.value)}/><label>Motivo</label><input value={movementReason} onChange={e=>setMovementReason(e.target.value)}/></>}<div className="modalbuttons"><button className="secondary" disabled={busy} onClick={()=>setCashModal(null)}>Cancelar</button><button className="primary" disabled={busy} onClick={()=>void cashAction()}>{busy?'Processando...':'Confirmar'}</button></div></div></div>}
+  {cashModal&&<div className="overlay"><div className="modal"><div className="modaltitle"><Wallet size={23}/><h3>{cashModal==='open'?'Abrir caixa':cashModal==='close'?'Fechar caixa':cashModal==='supply'?'Registrar suprimento':'Registrar sangria'}</h3></div>{cashModal==='open'?<><label>Valor inicial em dinheiro</label><input value={opening} onChange={e=>setOpening(e.target.value)}/></>:cashModal==='close'?<><p>Conferência do dinheiro físico: Pix e cartão não entram no valor contado.</p>{closeChecking&&<p className="cash-closing-check">Verificando atendimentos e entregas pendentes...</p>}{closeBlockers.length>0&&<div className="cash-closing-blockers" role="alert"><strong>Fechamento bloqueado:</strong><ul>{closeBlockers.map((item,index)=><li key={index}>{item}</li>)}</ul><small>Conclua os atendimentos, confirme as entregas e registre os pagamentos para liberar o fechamento.</small></div>}<div className="cash-hub-close-summary"><span>Dinheiro esperado</span><strong>{money(cash?.summary?.expectedCash||'0')}</strong><span>Diferença da contagem</span><strong className={Number(decimal(closeAmount||'0'))-Number(cash?.summary?.expectedCash||0)<0?'cash-hub-negative':''}>{validMoney(closeAmount)?money(Number(decimal(closeAmount))-Number(cash?.summary?.expectedCash||0)):'—'}</strong></div><label>Dinheiro contado na gaveta (R$)</label><input inputMode="decimal" value={closeAmount} onChange={e=>setCloseAmount(e.target.value)}/><label>Observação do fechamento (opcional)</label><input value={closeNotes} onChange={e=>setCloseNotes(e.target.value)} placeholder="Ex.: Conferido com o gerente"/></>:<><p>{cashModal==='supply'?'Entrada de dinheiro na gaveta. Não é uma venda.':'Retirada de dinheiro da gaveta. Não reduz o faturamento.'}</p><label>Valor (R$)</label><input inputMode="decimal" value={movementAmount} onChange={e=>setMovementAmount(e.target.value)}/><label>Motivo</label><input value={movementReason} onChange={e=>setMovementReason(e.target.value)}/></>}<div className="modalbuttons"><button className="secondary" disabled={busy} onClick={()=>setCashModal(null)}>Cancelar</button><button className="primary" disabled={busy||(cashModal==='close'&&(closeChecking||closeBlockers.length>0))} onClick={()=>void cashAction()}>{busy?'Processando...':'Confirmar'}</button></div></div></div>}
   </div>
 }

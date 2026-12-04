@@ -837,5 +837,34 @@ body,.shell{background:var(--pdv-bg)}
   color: #d9ffeb;
 }
 
-/* Fofuxos - logotipo oficial - Etapa 20.27 */
+/* Etapa 20.29 - visibilidade de caixa aberto no login e estados operacionais */
+.stitch-login-person.has-open-cash { border: 2px solid #198a62!important; background:linear-gradient(145deg, #dff7e9, #f5fcf8)!important; }
+.stitch-login-person .stitch-operator-cash-open { display:flex; align-items:center; justify-content:center; gap:3px; border-radius:15px; background:#0d754d; color:white; padding:4px 6px; font-size:10px; font-weight:700; line-height:1.2; }
+.stitch-login-dark .stitch-login-person.has-open-cash { background:#153d32!important; border-color:#41d9a4!important; }
+.cash-closing-check { color:var(--text-secondary, #5f7590); font-size:12px; }
+.cash-closing-blockers { border:1px solid #e8ad6b; background:#fff3df; color:#753d0a; padding:12px 14px; border-radius:12px; margin:10px 0; }
+.cash-closing-blockers ul { margin:7px 0; padding-left:19px; max-height:170px; overflow:auto; }
+.cash-closing-blockers li { padding:3px 0; }
+.cash-closing-blockers small { display:block; line-height:1.5; }
+.desktop-dark .cash-closing-blockers, .dark .cash-closing-blockers { background:#47331e; border-color:#bd8844; color:#ffe9c6; }
+.bath-mode-buttons { display:flex; flex-wrap:wrap; gap:8px; }
+.bath-mode-create { margin:10px 0; }
+.bath-fulfillment-panel { padding:12px; border-radius:13px; background:var(--panel-light,#edf6f4); display:grid; gap:10px; margin-bottom:13px; }
+.bath-fulfillment-panel small { color:var(--text-secondary,#64828a); line-height:1.5; }
+.desktop-dark .bath-fulfillment-panel { background:#1e3940; }
+.delivery-ready-queue { padding:16px; border-radius:15px; background:var(--panel-bg,#fff); border:1px solid rgba(37,143,122,.4); margin:12px 0; }
+.delivery-ready-queue h3 { font-size:16px; margin:0 0 4px; }
+.delivery-ready-queue p { font-size:12px; margin:0 0 12px; color:var(--text-secondary,#66758b); }
+.delivery-ready-cards { display:flex; gap:9px; overflow:auto; }
+.delivery-ready-card { min-width:150px; display:flex; flex-direction:column; gap:4px; text-align:left; padding:10px 12px; border:1px solid #8bcbbb; border-radius:12px; background:#e5faf3; }
+.delivery-ready-card.active { border:2px solid #0b8156; }
+.delivery-ready-card strong { font-size:14px; color:#175842; }
+.delivery-ready-card small { color:#426959; }
+.delivery-ready-card span { font-size:11px; color:#096d4a; font-weight:700; }
+.desktop-dark .delivery-ready-queue { background:#172938; }
+.desktop-dark .delivery-ready-card { background:#173c37; border-color:#34866c; }
+.desktop-dark .delivery-ready-card strong, .desktop-dark .delivery-ready-card span { color:#b1f8d8; }
+.desktop-dark .delivery-ready-card small { color:#b1d9ca; }
+
+/* Fofuxos - logotipo oficial - Etapa 20.27 (preservado) */
 .logoicon img,.stitch-login-brand-icon img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}

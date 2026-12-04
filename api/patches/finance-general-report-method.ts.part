@@ -1,0 +1,84 @@
+  // FOFUXOS-20.33: Faturamento Geral — somente leitura.
+  async generalReport(start?: string, end?: string) {
+    const invalidPeriod = () => { throw new BadRequestException('Informe datas válidas (AAAA-MM-DD) em um período de até 366 dias.'); };
+    const parseDate = (value?: string): Date => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+      if (!match) return invalidPeriod();
+      const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      if (date.toISOString().slice(0, 10) !== value) return invalidPeriod();
+      return date;
+    };
+    const firstDay = parseDate(start);
+    const lastDay = parseDate(end);
+    const difference = lastDay.getTime() - firstDay.getTime();
+    if (difference < 0 || difference >= 366 * 86400000) invalidPeriod();
+
+    // Valores do campo DATE são comparados em UTC; timestamps correspondem ao dia de São Paulo.
+    const dateWindow = {
+      gte: firstDay,
+      lt: new Date(lastDay.getTime() + 86400000),
+    };
+    const timestampWindow = {
+      gte: new Date(`${start}T00:00:00-03:00`),
+      lt: new Date(new Date(`${end}T00:00:00-03:00`).getTime() + 86400000),
+    };
+
+    const [sales, pdvPayments, otherReceipts, settledPayables, openReceivables, openPayables] = await Promise.all([
+      this.prisma.sale.aggregate({
+        where: { status: 'COMPLETED', createdAt: timestampWindow },
+        _sum: { subtotal: true, discountAmount: true, totalAmount: true }, _count: { _all: true },
+      }),
+      this.prisma.salePayment.aggregate({
+        where: { createdAt: timestampWindow, sale: { status: 'COMPLETED' } },
+        _sum: { amount: true },
+      }),
+      this.prisma.financialEntry.aggregate({
+        where: { type: 'RECEIVABLE', status: 'PAID', paidAt: timestampWindow },
+        _sum: { amount: true },
+      }),
+      this.prisma.financialEntry.aggregate({
+        where: { type: 'PAYABLE', status: 'PAID', paidAt: timestampWindow },
+        _sum: { amount: true },
+      }),
+      this.prisma.financialEntry.aggregate({
+        where: { type: 'RECEIVABLE', status: 'OPEN', dueDate: dateWindow },
+        _sum: { amount: true }, _count: { _all: true },
+      }),
+      this.prisma.financialEntry.aggregate({
+        where: { type: 'PAYABLE', status: 'OPEN', dueDate: dateWindow },
+        _sum: { amount: true }, _count: { _all: true },
+      }),
+    ]);
+    const decimal = (value: Prisma.Decimal | null | undefined) => value ?? new Prisma.Decimal(0);
+    const asMoney = (value: Prisma.Decimal | null | undefined) => decimal(value).toFixed(2);
+    const received = decimal(pdvPayments._sum.amount).add(decimal(otherReceipts._sum.amount));
+    const paid = decimal(settledPayables._sum.amount);
+    return {
+      period: { start, end },
+      sales: {
+        gross: asMoney(sales._sum.subtotal),
+        discounts: asMoney(sales._sum.discountAmount),
+        net: asMoney(sales._sum.totalAmount),
+        count: sales._count._all,
+      },
+      receipts: {
+        pdv: asMoney(pdvPayments._sum.amount),
+        financial: asMoney(otherReceipts._sum.amount),
+        total: received.toFixed(2),
+      },
+      receivables: { openDue: asMoney(openReceivables._sum.amount), count: openReceivables._count._all },
+      payables: {
+        openDue: asMoney(openPayables._sum.amount),
+        count: openPayables._count._all,
+        paid: paid.toFixed(2),
+      },
+      cashFlow: { net: received.sub(paid).toFixed(2) },
+      notes: [
+        'Faturamento inclui somente vendas concluídas e não é somado aos recebimentos.',
+        'Recebimentos do PDV correspondem aos pagamentos registrados, sem conciliação de operadora/banco.',
+        'Contas em aberto consideram vencimento dentro do período e situação atual.',
+        'Contas manuais não possuem vínculo automático com vendas no modelo atual: não recadastre no financeiro um recebimento já contabilizado pelo PDV.',
+      ],
+    };
+  }
+

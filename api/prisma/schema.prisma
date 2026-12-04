@@ -617,6 +617,7 @@ model CashSession {
 
   movements CashMovement[]
   sales     Sale[]
+  bathVisits BathVisit[]
 
   @@index([terminalCode, status])
   @@index([openedById, openedAt])
@@ -859,6 +860,11 @@ model FinancialEntry {
 
 // ETAPA 20.13 — CENTRAL DE BANHO E TOSA
 // O estoque dos insumos continua em products/stock_movements.
+enum BathFulfillmentMode {
+  PICKUP
+  DELIVERY
+}
+
 enum BathVisitStatus {
   WAITING
   IN_PROGRESS
@@ -881,6 +887,8 @@ model BathVisit {
   id String @id @default(uuid()) @db.Uuid
   petId String @map("pet_id") @db.Uuid
   bayId String? @map("bay_id") @db.Uuid
+  cashSessionId String? @map("cash_session_id") @db.Uuid
+  fulfillmentMode BathFulfillmentMode @default(PICKUP) @map("fulfillment_mode")
   status BathVisitStatus @default(WAITING)
   bath Boolean @default(true)
   grooming Boolean @default(false)
@@ -897,6 +905,7 @@ model BathVisit {
   cancelledAt DateTime? @map("cancelled_at")
   pet Pet @relation(fields: [petId], references: [id], onDelete: Restrict)
   bay BathBay? @relation(fields: [bayId], references: [id], onDelete: Restrict)
+  cashSession CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
   createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
   consumptions BathConsumption[]
   lines BathVisitLine[]
@@ -904,6 +913,7 @@ model BathVisit {
   sale Sale? @relation(fields: [saleId], references: [id], onDelete: Restrict)
   deliveryOrder BathDeliveryOrder?
   @@index([status, createdAt])
+  @@index([cashSessionId, status, createdAt])
   @@index([petId, createdAt])
   @@map("bath_visits")
 }

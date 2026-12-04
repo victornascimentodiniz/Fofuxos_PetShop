@@ -1,0 +1,40 @@
+/* Etapa 20.29: gerenciamento de permissões por módulo, inspirado em configuração por switches. */
+.fx-permissions-editor { display: grid; gap: 16px; }
+.fx-permissions-tabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px; border-radius: 14px; background: rgba(128,145,160,.12); }
+.fx-perm-tab { border: 1px solid transparent; border-radius: 9px; padding: 9px 12px; font-weight: 600; font-size: 12px; color: #526176; background: transparent; display:flex; gap: 8px; align-items:center; }
+.fx-perm-tab:hover { background: rgba(173,70,121,.1); }
+.fx-perm-tab-active { background: #ad4679; color: #fff; }
+.fx-perm-tab span { opacity:.75; }
+.fx-permissions-toolbar { display:flex; align-items:center; justify-content: space-between; gap:12px; color:#728097; font-size:12px; }
+.fx-permissions-search { display:flex; align-items:center; gap:8px; border:1px solid #ccd4df; padding:0 12px; flex:1; max-width:430px; border-radius:11px; background:#fff; }
+.fx-permissions-search input { height:40px; border:0; outline:none; background:transparent; color:inherit; width:100%; }
+.fx-permission-group { border:1px solid #d6dce4; border-radius:14px; overflow:hidden; }
+.fx-permission-group-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:13px 15px; background:#f4f6f9; }
+.fx-permission-group-head>div { display:grid; gap:2px; }
+.fx-permission-group-head strong { font-size:14px; }
+.fx-permission-group-head span { font-size:11px; color:#738094; }
+.fx-permission-select-all { color:#ad4679; font-weight:700; font-size:12px; }
+.fx-permission-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap:9px; padding:12px; }
+.fx-permission-item { min-width:0; position:relative; border:1px solid #dbe1e9; display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 11px; background:#f8fafc; border-radius:10px; cursor:pointer; }
+.fx-permission-item:hover { border-color:rgba(173,70,121,.52); }
+.fx-permission-enabled { background:#fff0f7; border-color:#e5b8d0; }
+.fx-permission-item-copy { min-width:0; display:grid; gap:4px; }
+.fx-permission-item-copy strong { font-size:12px; line-height:1.3; }
+.fx-permission-item-copy small { color:#778294; font-size:10px; line-height:1.3; overflow-wrap:anywhere; }
+.fx-permission-switch-input { position:absolute; height:28px; width:42px; right:10px; opacity:0; cursor:pointer; z-index:1; }
+.fx-permission-switch { flex:none; height:22px; width:38px; border-radius:20px; background:#a6afbb; transition:background .2s; position:relative; }
+.fx-permission-switch::after { content:""; position:absolute; top:3px; left:3px; height:16px; width:16px; background:white; border-radius:50%; transition:transform .2s; box-shadow:0 1px 3px #0003; }
+.fx-permission-switch-input:checked + .fx-permission-switch { background:#ad4679; }
+.fx-permission-switch-input:checked + .fx-permission-switch::after { transform:translateX(16px); }
+.fx-permission-switch-input:focus-visible + .fx-permission-switch { outline:3px solid #9bc9ff; outline-offset:2px; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-modal { background:#182739!important; color:#e7f0fa!important; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permissions-tabs { background:#21354a; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-perm-tab { color:#c4d3e5; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-perm-tab-active { background:#ad4679; color:white; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permissions-search { border-color:#3a5166; background:#192c3e; color:#e9f1fa; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-group { border-color:#34495e; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-group-head { background:#243648; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-group-head span, :is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-item-copy small { color:#a4b8cb; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-item { background:#1f3144; border-color:#344d62; color:#eaf1f8; }
+:is(.dark,[data-theme="dark"],.theme-dark) .fx-permission-enabled { background:#33283b; border-color:#94506e; }
+@media(max-width:680px){.fx-permission-grid{grid-template-columns:1fr}.fx-permissions-toolbar{flex-wrap:wrap}}

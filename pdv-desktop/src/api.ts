@@ -1,5 +1,5 @@
 export type ApiResponse<T> = { ok: boolean; status: number; data: T }
-export type PosLoginOperator = { name: string; username: string }
+export type PosLoginOperator = { name: string; username: string; cashOpen?: boolean; terminalCode?: string | null }
 export type Operator = { id: string; name: string; permissions: string[]; mustChangePassword?: boolean }
 export type Product = { id: string; code: number; barcode: string | null; name: string; unit: string; saleType: 'UNIT' | 'WEIGHT'; salePrice: string; currentStock: string; controlStock: boolean }
 export type Cash = { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; openedById: string; openedBy?: { id: string; name: string }; openingAmount: string; summary?: { expectedCash: string; sales: number; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string } }

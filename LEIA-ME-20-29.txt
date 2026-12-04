@@ -1,0 +1,64 @@
+FOFUXOS GESTAO - ETAPA 20.29
+Permissoes por perfil, sessao de caixa, banho e tosa e entregas
+===============================================================
+
+CONTEUDO:
+- PACOTE_20_29/api/: schema Prisma, migration, rotas e regras de sessao de caixa
+- PACOTE_20_29/pdv-desktop/: login, atendimentos, entregas, fechamento, estilos
+- PACOTE_20_29/web/: Perfis e Usuarios com permissões agrupadas e estilos
+- INSTALAR-FOFUXOS-20-29.cjs: instalador com BACKUP automatico
+
+ESCOPO:
+- Login: operador com caixa aberto sinalizado em verde.
+- Caixa: entregas e atendimentos do turno atual; antigos ficam no historico gerencial.
+- Fechamento: validacao no servidor para pets ativos, entrega pendente ou pagamento pendente.
+- Atendimento: marcar retirada no balcao ou entrega externa, podendo revisar antes da venda/despacho.
+- Entregas: pets prontos e destinados a entrega aparecem para preparar; tutor/endereco editaveis.
+- Permissoes: editor de PERfis reorganizado por modulos, busca e chaves liga/desliga.
+  Usuarios herdam permissoes do perfil (NAO ha sobrescrita individual por usuario nesta etapa).
+
+INSTALACAO SEGURA - WINDOWS:
+1. Pare os servidores de desenvolvimento (Ctrl+C).
+2. Faça BACKUP VERIFICADO do banco PostgreSQL (pg_dump). Verifique também a versão
+   atual do projeto no Git. Não inclua .env no Git.
+3. Extraia este ZIP diretamente em C:\Fofuxos-PetShop.
+4. Abra PowerShell na raiz e rode: node .\INSTALAR-FOFUXOS-20-29.cjs
+5. API (C:\Fofuxos-PetShop\api):
+   npx.cmd prisma validate --config prisma7.config.ts
+   npx.cmd prisma migrate status --config prisma7.config.ts
+   Se ambos estiverem ok e o backup estiver confirmado:
+   npx.cmd prisma migrate deploy --config prisma7.config.ts
+   npx.cmd prisma generate --config prisma7.config.ts
+   npm.cmd run build
+   npm.cmd run start:dev
+6. Desktop (C:\Fofuxos-PetShop\pdv-desktop):
+   npm.cmd run build
+   npm.cmd run dev
+7. Web (C:\Fofuxos-PetShop\web):
+   npm.cmd run build
+   npm.cmd run dev
+
+ATENCAO:
+- Não use prisma migrate reset.
+- Não aplique migrations se prisma migrate status apontar conflitos: corrija antes.
+- Valide em uma BASE DE TESTES antes de operar no banco real, inclusive venda,
+  baixa de estoque, fechamento de caixa e dados de atendimentos.
+- A migration apenas adiciona campos aos atendimentos e nao apaga os registros.
+- Atendimentos antigos preservam cashSessionId nulo e são tratados com fallback
+  apenas dentro do turno atual quando pertencerem ao mesmo operador.
+- Nunca faça alterações diretas nos dados/caixas reais para simular testes.
+- O build TypeScript/React foi analisado quanto à sintaxe no ambiente, mas a compilacao
+  completa e o Prisma precisam ser validados em Windows (sem engine Linux disponível aqui).
+
+CENARIOS DE TESTE:
+A) Abra CAIXA-01 com operador A; crie atendimento e escolha Entrega externa.
+B) Marque pet como Pronto; ele deve aparecer em Prontos para entrega.
+C) Prepare pedido, acrescente produto, registre saída (em ambiente de TESTE).
+D) Tente fechar caixa: deve bloquear até confirmar entrega + receber.
+E) Ao abrir um novo caixa, a lista operacional deve iniciar vazia;
+   o histórico geral permanece no Web.
+F) Compare perfis e permissões por módulo na tela de Perfis.
+G) Teste login com caixa aberto vs fechado; verifique destaque de cor.
+
+VERSOES/COMPATIBILIDADE:
+Produzido sobre Etapa 20.28 / Desktop Etapa 20.22.1; verificar backup do instalador.

@@ -13,6 +13,8 @@ export interface VisitDto {
   hydration?: boolean;
   notes?: string;
   size?: string; // exigido somente quando peso do pet não está cadastrado
+  terminalCode: string;
+  fulfillmentMode?: 'PICKUP' | 'DELIVERY';
 }
 export interface VisitStatusDto { status: BathVisitStatus; bayId?: string | null }
 export interface ConsumptionDto { requestKey: string; productId: string; quantityMl: number }
@@ -53,10 +55,22 @@ const activeTransitions: Record<BathVisitStatus, BathVisitStatus[]> = {
 export class BathService {
   constructor(private readonly db: PrismaService) {}
 
-  async board() {
+  private async currentCash(terminalCode: string, userId?: string) {
+    if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(terminalCode || '')) throw new BadRequestException('Terminal de caixa inválido.');
+    const cash = await this.db.cashSession.findFirst({ where: { terminalCode, status: 'OPEN' } });
+    if (!cash) return null;
+    if (userId && cash.openedById !== userId) throw new ConflictException('O caixa pertence a outro operador.');
+    return cash;
+  }
+
+  async board(terminalCode?: string) {
+    const session = terminalCode ? await this.currentCash(terminalCode) : null;
+    const scope: Prisma.BathVisitWhereInput = terminalCode ? (session ? {
+      OR: [{ cashSessionId: session.id }, { cashSessionId: null, createdAt: { gte: session.openedAt }, createdById: session.openedById }],
+    } : { id: { in: [] } }) : {};
     const [bays, visits] = await Promise.all([
       this.db.bathBay.findMany({ where: { active: true }, orderBy: { number: 'asc' } }),
-      this.db.bathVisit.findMany({ where: { status: { in: occupied }, deliveryOrder: null }, include: visitInclude, orderBy: { createdAt: 'asc' } }),
+      this.db.bathVisit.findMany({ where: { ...scope, status: { in: occupied }, deliveryOrder: null }, include: visitInclude, orderBy: { createdAt: 'asc' } }),
     ]);
     return { bays, visits };
   }
@@ -167,8 +181,14 @@ export class BathService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
-  async readyForCheckout() {
-    return this.db.bathVisit.findMany({ where: { status: 'READY', saleId: null, deliveryOrder: null },
+  async readyForCheckout(terminalCode?: string, mode?: string) {
+    const session = terminalCode ? await this.currentCash(terminalCode) : null;
+    if (terminalCode && !session) return [];
+    const scope: Prisma.BathVisitWhereInput = session ? {
+      OR: [{ cashSessionId: session.id }, { cashSessionId: null, createdAt: { gte: session.openedAt }, createdById: session.openedById }],
+    } : {};
+    const fulfillmentMode = mode === 'DELIVERY' ? 'DELIVERY' : 'PICKUP';
+    return this.db.bathVisit.findMany({ where: { ...scope, status: 'READY', fulfillmentMode, saleId: null, deliveryOrder: null },
       include: { pet: { include: { customer: { select: { name: true, address: true, number: true, neighborhood: true, city: true, state: true, zipCode: true } } } }, lines: true },
       orderBy: { readyAt: 'asc' }, take: 100 });
   }
@@ -191,12 +211,16 @@ export class BathService {
 
   async create(data: VisitDto, userId: string, ipAddress?: string) {
     if (!data || typeof data.petId !== 'string' || !uuid.test(data.petId)) throw new BadRequestException('Selecione um pet cadastrado.');
+    if (!['PICKUP', 'DELIVERY'].includes(data.fulfillmentMode ?? 'PICKUP')) throw new BadRequestException('Escolha retirada no balcão ou entrega externa.');
+    if (typeof data.terminalCode !== 'string') throw new BadRequestException('Terminal não informado.');
     if (data.bayId != null && (typeof data.bayId !== 'string' || !uuid.test(data.bayId))) throw new BadRequestException('Baia inválida.');
     if (data.notes != null && (typeof data.notes !== 'string' || data.notes.length > 2000)) throw new BadRequestException('Observações inválidas.');
     const services = ['bath','grooming','nails','perfume','ears','hydration'] as const;
     for (const key of services) if (data[key] !== undefined && typeof data[key] !== 'boolean') throw new BadRequestException(`Opção ${key} inválida.`);
     if (!services.some(key => data[key] === true || (key === 'bath' && data[key] === undefined))) throw new BadRequestException('Selecione pelo menos um serviço.');
     return this.retry(async () => this.db.$transaction(async tx => {
+      const session = await tx.cashSession.findFirst({ where: { terminalCode: data.terminalCode, status: 'OPEN' } });
+      if (!session || session.openedById !== userId) throw new ConflictException('Abra seu próprio caixa antes de cadastrar atendimentos.');
       const pet = await tx.pet.findFirst({ where: { id: data.petId, active: true, customer: { active: true } } });
       if (!pet) throw new NotFoundException('Pet não encontrado ou inativo.');
       if (data.bayId) {
@@ -222,12 +246,27 @@ export class BathService {
         throw new BadRequestException('Cada serviço selecionado precisa estar vinculado a um produto diferente.');
       }
       const visit = await tx.bathVisit.create({ data: { petId: data.petId, bayId: data.bayId || null,
+        cashSessionId: session.id, fulfillmentMode: data.fulfillmentMode ?? 'PICKUP',
         bath: data.bath ?? true, grooming: data.grooming ?? false, nails: data.nails ?? false, perfume: data.perfume ?? false,
         ears: data.ears ?? false, hydration: data.hydration ?? false, notes: data.notes?.trim() || null, createdById: userId,
         lines: { create: lines } } });
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_VISIT_CREATE', entity: 'BathVisit', entityId: visit.id,
         description: `Atendimento de ${pet.name} registrado.` } });
       return visit;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
+  }
+
+  async setFulfillment(id: string, data: { terminalCode: string; fulfillmentMode: 'PICKUP' | 'DELIVERY' }, userId: string, ipAddress?: string) {
+    if (!['PICKUP', 'DELIVERY'].includes(data?.fulfillmentMode)) throw new BadRequestException('Modalidade inválida.');
+    const session = await this.currentCash(data.terminalCode, userId);
+    if (!session) throw new ConflictException('Abra o caixa antes de alterar o atendimento.');
+    return this.retry(() => this.db.$transaction(async tx => {
+      const visit = await tx.bathVisit.findUnique({ where: { id }, include: { deliveryOrder: true } });
+      if (!visit || (visit.cashSessionId !== session.id && !(visit.cashSessionId === null && visit.createdAt >= session.openedAt && visit.createdById === session.openedById))) throw new NotFoundException('Atendimento não pertence ao caixa atual.');
+      if (visit.saleId || visit.deliveryOrder || ['DELIVERED','CANCELLED'].includes(visit.status)) throw new ConflictException('Não é permitido alterar a modalidade de um atendimento já enviado, pago ou finalizado.');
+      const saved = await tx.bathVisit.update({ where: { id }, data: { fulfillmentMode: data.fulfillmentMode } });
+      await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_FULFILLMENT_CHANGED', entity: 'BathVisit', entityId: id, description: `Modalidade: ${data.fulfillmentMode}.` } });
+      return saved;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 

@@ -1,0 +1,38 @@
+/* Etapa 20.30 — comportamento global dos pop-ups no Gerencial Web.
+   Folha carregada por último. Não altera a camada de dados nem o modo claro.
+   Perfis e Usuários são movidos para um portal no body, evitando cortes por cabeçalho fixo. */
+.fx-dialog-overlay {
+ position:fixed!important;inset:0!important;z-index:2147483000!important;
+ display:flex!important;justify-content:center!important;align-items:safe center!important;
+ padding:clamp(12px,2vw,24px)!important;overflow-y:auto!important;
+ overscroll-behavior:contain;box-sizing:border-box;
+}
+.fx-dialog-overlay > form,
+.fx-dialog-overlay > [role="dialog"],
+.fx-dialog-overlay > [role="alertdialog"] {
+ margin:auto; flex-shrink:0; min-height:0;
+ max-height:calc(100dvh - 32px)!important;
+ max-width:min(100%,1100px);
+}
+.fx-dialog-overlay .fx-permission-modal {
+ display:flex!important; flex-direction:column!important; overflow:hidden!important;
+}
+.fx-dialog-overlay .fx-permission-modal > .overflow-y-auto {
+ flex:1 1 auto;min-height:0;overflow-y:auto!important;overscroll-behavior:contain;
+}
+.fx-dialog-overlay .fx-permission-modal > :first-child,
+.fx-dialog-overlay .fx-permission-modal > :last-child {flex-shrink:0;}
+
+/* Outros overlays do cadastro: não cortar formulários altos nas telas menores. */
+:is(.supplier-overlay,.catalog-modal-overlay,.product-modal-overlay,.stock-overlay,.purchase-overlay,.conversion-overlay,.finance-overlay,.fx-report-filter-overlay) {
+ position:fixed!important;inset:0!important;z-index:2147482000!important;
+ overflow-y:auto!important;align-items:safe center!important;
+ padding:clamp(10px,2vw,20px)!important;box-sizing:border-box;
+}
+:is(.supplier-overlay,.catalog-modal-overlay,.product-modal-overlay,.stock-overlay,.purchase-overlay,.conversion-overlay,.finance-overlay,.fx-report-filter-overlay) > :is(section,div,form,[role="dialog"]) {
+ max-height:calc(100dvh - 30px)!important;
+ margin:auto; min-height:0;
+}
+:is(.supplier-modal,.catalog-modal,.product-modal,.purchase-modal,.stock-modal,.conversion-modal,.finance-modal,.fx-report-filter-dialog){max-height:calc(100dvh - 30px)!important;}
+:is(.supplier-modal-body,.catalog-modal-body,.product-modal-body,.purchase-body,.finance-modal-body,.fx-report-dialog-body){min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+@media(max-height:610px){.fx-dialog-overlay .fx-permission-modal > .overflow-y-auto{padding-block:12px;}}

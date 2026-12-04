@@ -35,6 +35,12 @@ export class CashController {
     return this.cash.movement('SUPPLY', dto, request.user.id, request.ip);
   }
 
+  @Get('closing-check')
+  @RequirePermissions('pos.access')
+  closingCheck(@Query('terminalCode') terminalCode: string) {
+    return this.cash.closingCheck(terminalCode);
+  }
+
   @Post('close')
   @RequirePermissions('pos.access', 'pos.close')
   close(@Body() dto: CloseCashDto, @Req() request: AuthenticatedRequest) {

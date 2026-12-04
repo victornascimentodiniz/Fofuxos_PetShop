@@ -10,6 +10,13 @@ import { FinanceService } from './finance.service';
 @UseGuards(AuthGuard, PermissionsGuard)
 export class FinanceController {
   constructor(private readonly service: FinanceService) {}
+  // FOFUXOS-20.33: exige permissões de relatórios E de financeiro.
+  @Get('general-report')
+  @RequirePermissions('reports.view', 'finance.view')
+  generalReport(@Query('start') start?: string, @Query('end') end?: string) {
+    return this.service.generalReport(start, end);
+  }
+
   @Get('summary') @RequirePermissions('finance.view') summary() { return this.service.summary(); }
   @Get('purchases/eligible') @RequirePermissions('finance.view') eligiblePurchases() { return this.service.eligiblePurchases(); }
   @Get() @RequirePermissions('finance.view') list(@Query('type') type?: string, @Query('status') status?: string, @Query('page') page?: string) { return this.service.list(type, status, page); }

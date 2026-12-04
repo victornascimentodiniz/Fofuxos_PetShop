@@ -191,11 +191,50 @@ export class CashService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
+  private async blockers(tx: CashTx, session: Session): Promise<string[]> {
+    const visitScope: Prisma.BathVisitWhereInput = {
+      OR: [
+        { cashSessionId: session.id },
+        { cashSessionId: null, createdAt: { gte: session.openedAt }, createdById: session.openedById },
+      ],
+    };
+    const visits = await tx.bathVisit.findMany({
+      where: { ...visitScope, status: { in: ['WAITING','IN_PROGRESS','READY'] }, deliveryOrder: null },
+      select: { pet: { select: { name: true } }, status: true, fulfillmentMode: true }, take: 20,
+    });
+    const deliveries = await tx.bathDeliveryOrder.findMany({
+      where: {
+        visit: { is: visitScope },
+        OR: [{ status: { not: 'DELIVERED' } }, { saleId: null }],
+      },
+      select: { visit: { select: { pet: { select: { name: true } } } }, status: true, saleId: true }, take: 20,
+    });
+    const reasons = visits.map(v => `Pet ${v.pet.name}: atendimento ${v.status === 'READY' ? (v.fulfillmentMode === 'DELIVERY' ? 'pronto aguardando preparação de entrega' : 'pronto aguardando retirada') : 'em aberto'}.`);
+    for (const d of deliveries) {
+      if (d.status !== 'DELIVERED') reasons.push(`Pet ${d.visit.pet.name}: entrega não confirmada (${d.status}).`);
+      if (!d.saleId) reasons.push(`Pet ${d.visit.pet.name}: recebimento da entrega pendente.`);
+    }
+    return reasons;
+  }
+
+  async closingCheck(rawTerminal: string) {
+    const terminalCode = this.terminal(rawTerminal);
+    return this.prisma.$transaction(async tx => {
+      const session = await tx.cashSession.findFirst({ where: { terminalCode, status: 'OPEN' }, select: SESSION_SELECT });
+      if (!session) return { canClose: false, blockers: ['Não há caixa aberto neste terminal.'] };
+      const blockers = await this.blockers(tx, session);
+      return { canClose: blockers.length === 0, blockers, sessionId: session.id };
+    });
+  }
+
   async close(dto: CloseCashDto, userId: string, ipAddress?: string) {
     const terminalCode = this.terminal(dto.terminalCode);
     const declared = this.money(dto.closingDeclaredAmount, true);
     return this.retrySerializable(() => this.prisma.$transaction(async (tx) => {
       const session = await this.openSession(tx, terminalCode);
+      if (session.openedById !== userId) throw new ConflictException('Somente quem abriu o caixa pode fechá-lo.');
+      const blockers = await this.blockers(tx, session);
+      if (blockers.length) throw new ConflictException('Não é possível fechar o caixa: ' + blockers.join(' '));
       const summary = await this.summary(tx, session);
       const expected = new Prisma.Decimal(summary.expectedCash);
       const difference = declared.minus(expected);

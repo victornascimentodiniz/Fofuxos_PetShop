@@ -6,6 +6,7 @@ import {
 } from 'react'
 
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   ShieldCheck,
@@ -15,8 +16,6 @@ import {
   LockKeyhole,
   X,
   Save,
-  ChevronDown,
-  ChevronRight,
   LoaderCircle,
 } from 'lucide-react'
 
@@ -68,8 +67,8 @@ export default function Profiles() {
   const [selected, setSelected] =
     useState<string[]>([])
 
-  const [expanded, setExpanded] =
-    useState<string[]>([])
+  const [permissionTab, setPermissionTab] = useState('Todos')
+  const [permissionSearch, setPermissionSearch] = useState('')
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -124,7 +123,8 @@ export default function Profiles() {
     setName('')
     setDescription('')
     setSelected([])
-    setExpanded([])
+    setPermissionTab('Todos')
+    setPermissionSearch('')
     setError('')
     setSuccess('')
     setModal(true)
@@ -145,7 +145,8 @@ export default function Profiles() {
       )
     )
 
-    setExpanded([])
+    setPermissionTab('Todos')
+    setPermissionSearch('')
     setError('')
     setSuccess('')
     setModal(true)
@@ -172,16 +173,6 @@ export default function Profiles() {
             (code) => !codes.includes(code)
           )
         : [...new Set([...current, ...codes])]
-    )
-  }
-
-  function toggleExpanded(module: string) {
-    setExpanded((current) =>
-      current.includes(module)
-        ? current.filter(
-            (item) => item !== module
-          )
-        : [...current, module]
     )
   }
 
@@ -523,12 +514,12 @@ export default function Profiles() {
         </div>
       )}
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      {modal && createPortal(
+        <div className="fx-dialog-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 
           <form
             onSubmit={handleSubmit}
-            className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="fx-permission-modal flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
           >
 
             <div className="flex items-center justify-between border-b border-gray-200 p-5">
@@ -631,84 +622,51 @@ export default function Profiles() {
                     </div>
                   </div>
 
-                  {Object.entries(grouped).map(
-                    ([module, items]) => (
-                      <div
-                        key={module}
-                        className="overflow-hidden rounded-xl border border-gray-200"
-                      >
-
-                        <div className="flex items-center gap-3 bg-gray-50 p-4">
-
-                          <input
-                            type="checkbox"
-                            aria-label={`Selecionar módulo ${module}`}
-                            checked={items.every(
-                              (item) =>
-                                selected.includes(
-                                  item.code
-                                )
-                            )}
-                            onChange={() =>
-                              toggleModule(items)
-                            }
-                            className="h-4 w-4 accent-[#AD4679]"
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              toggleExpanded(module)
-                            }
-                            className="flex flex-1 items-center justify-between text-sm font-semibold"
-                          >
-                            {module}
-
-                            <span className="flex items-center gap-2 text-gray-400">
-                              {
-                                items.filter((item) =>
-                                  selected.includes(
-                                    item.code
-                                  )
-                                ).length
-                              }/{items.length}
-
-                              {expanded.includes(module)
-                                ? <ChevronDown size={18} />
-                                : <ChevronRight size={18} />}
-                            </span>
-                          </button>
-                        </div>
-
-                        {expanded.includes(module) && (
-                          <div className="grid gap-4 p-4 md:grid-cols-2">
-                            {items.map((permission) => (
-                              <label
-                                key={permission.id}
-                                className="flex cursor-pointer items-center gap-3 text-sm"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={selected.includes(
-                                    permission.code
-                                  )}
-                                  onChange={() =>
-                                    togglePermission(
-                                      permission.code
-                                    )
-                                  }
-                                  className="h-4 w-4 accent-[#AD4679]"
-                                />
-
-                                {permission.name}
-                              </label>
-                            ))}
+                  <div className="fx-permissions-editor">
+                    <div className="fx-permissions-tabs" role="tablist" aria-label="Módulos de permissões">
+                      {['Todos', ...Object.keys(grouped).sort((a,b) => a.localeCompare(b, 'pt-BR'))].map(module => (
+                        <button type="button" role="tab" aria-selected={permissionTab === module}
+                          className={permissionTab === module ? 'fx-perm-tab fx-perm-tab-active' : 'fx-perm-tab'}
+                          key={module} onClick={() => setPermissionTab(module)}>
+                          {module} <span>{module === 'Todos' ? allowedPermissions.length : grouped[module]?.length ?? 0}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="fx-permissions-toolbar">
+                      <label className="fx-permissions-search">
+                        <Search size={17}/><input type="search" value={permissionSearch}
+                          onChange={event => setPermissionSearch(event.target.value)}
+                          placeholder="Pesquisar permissão ou operação..." aria-label="Pesquisar permissões" />
+                      </label>
+                      <span>{selected.length} selecionadas</span>
+                    </div>
+                    {Object.entries(grouped)
+                      .filter(([module]) => permissionTab === 'Todos' || permissionTab === module)
+                      .map(([module, items]) => {
+                        const visible = items.filter(item => (`${item.name} ${item.code} ${item.description ?? ''}`).toLowerCase().includes(permissionSearch.toLowerCase()))
+                        if (visible.length === 0) return null
+                        const allSelected = items.every(item => selected.includes(item.code))
+                        return <section key={module} className="fx-permission-group">
+                          <div className="fx-permission-group-head">
+                            <div><strong>{module}</strong><span>{items.filter(item => selected.includes(item.code)).length} de {items.length} permissões</span></div>
+                            <button type="button" className="fx-permission-select-all" onClick={() => toggleModule(items)}>
+                              {allSelected ? 'Desmarcar módulo' : 'Marcar módulo'}
+                            </button>
                           </div>
-                        )}
-
-                      </div>
-                    )
-                  )}
+                          <div className="fx-permission-grid">
+                            {visible.map(permission => {
+                              const checked = selected.includes(permission.code)
+                              return <label key={permission.id} className={'fx-permission-item '+(checked ? 'fx-permission-enabled' : '')}>
+                                <span className="fx-permission-item-copy"><strong>{permission.name}</strong><small>{permission.description || permission.code}</small></span>
+                                <input className="fx-permission-switch-input" type="checkbox" role="switch" checked={checked}
+                                  onChange={() => togglePermission(permission.code)} aria-label={`Permitir ${permission.name}`} />
+                                <span aria-hidden="true" className="fx-permission-switch"/>
+                              </label>
+                            })}
+                          </div>
+                        </section>
+                      })}
+                  </div>
                 </>
               )}
 
@@ -739,7 +697,7 @@ export default function Profiles() {
           </form>
 
         </div>
-      )}
+      , document.body)}
 
     </div>
   )

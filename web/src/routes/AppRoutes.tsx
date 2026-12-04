@@ -31,9 +31,10 @@ import Stock from '../pages/Stock'
 import Suppliers from '../pages/Suppliers'
 import CashManagement from '../pages/CashManagement'
 import SalesManagement from '../pages/SalesManagement'
-import AnalyticsReports from '../pages/AnalyticsReports'
+import ReportsRouter from '../pages/ReportsRouter'
 import Purchases from '../pages/Purchases'
 import Finance from '../pages/Finance'
+import { AccountsPayable, AccountsReceivable } from '../pages/FinanceAccounts'
 import Audit from '../pages/Audit'
 import BathServices from '../pages/BathServices'
 
@@ -184,6 +185,8 @@ export default function AppRoutes() {
     '/relatorios',
     '/compras',
     '/financeiro',
+    '/financeiro/receber',
+    '/financeiro/pagar',
     '/auditoria',
   ]
 
@@ -394,6 +397,8 @@ export default function AppRoutes() {
             {/* FINANCEIRO GERENCIAL */}
             <Route element={<ProtectedRoute permission="finance.view" />}>
               <Route path="financeiro" element={<Finance />} />
+              <Route path="financeiro/receber" element={<AccountsReceivable />} />
+              <Route path="financeiro/pagar" element={<AccountsPayable />} />
             </Route>
 
             {/* CONTROLE GERENCIAL DO PDV */}
@@ -402,7 +407,7 @@ export default function AppRoutes() {
               <Route path="vendas" element={<SalesManagement />} />
             </Route>
             <Route element={<ProtectedRoute permission="reports.view" />}>
-              <Route path="relatorios" element={<AnalyticsReports />} />
+              <Route path="relatorios" element={<ReportsRouter />} />
             </Route>
 
             <Route element={<ProtectedRoute permission="services.view" />}>

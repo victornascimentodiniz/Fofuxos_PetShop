@@ -1,0 +1,31 @@
+/* Etapa 20.33: amplia o design 20.32, respeitando variáveis para temas claro/escuro. */
+.fx-revenue-general .fx-revenue-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fx-revenue-general .fx-revenue-kpi { min-height:135px; }
+.fx-revenue-general .fx-revenue-kpi.negative { border-top-color:#dc5262; }
+.fx-revenue-general .fx-revenue-breakdown { margin-bottom:14px; padding:19px; border:1px solid var(--rep-border); border-radius:17px; background:var(--rep-surface); box-shadow:var(--rep-shadow); }
+.fx-revenue-general .fx-revenue-breakdown-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; color:var(--rep-primary); margin-bottom:15px; }
+.fx-revenue-general .fx-revenue-breakdown-head h2 { color:var(--rep-ink); font-size:16px; font-weight:800; margin:0; }
+.fx-revenue-general .fx-revenue-breakdown-head p { color:var(--rep-muted); font-size:12px; margin-top:4px; }
+.fx-revenue-general .fx-revenue-breakdown-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.fx-revenue-general .fx-revenue-breakdown-items > div { display:flex; gap:15px; justify-content:space-between; align-items:center; border:1px solid var(--rep-border); background:var(--rep-surface-soft); border-radius:10px; padding:12px 14px; min-width:0; }
+.fx-revenue-general .fx-revenue-breakdown-items span { color:var(--rep-muted); font-size:12px; }
+.fx-revenue-general .fx-revenue-breakdown-items strong { color:var(--rep-ink); font-size:15px; white-space:nowrap; }
+.fx-revenue-general .fx-revenue-breakdown-items .fx-revenue-breakdown-total { background:var(--rep-surface); border-color:var(--rep-primary); }
+.fx-revenue-general .fx-revenue-breakdown-items .fx-revenue-breakdown-total strong { font-size:17px; color:#13886e; }
+.fx-revenue-general .fx-revenue-breakdown-items .fx-revenue-breakdown-total strong.fx-negative { color:#ce4e62; }
+.fx-revenue-general .fx-revenue-mini-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-bottom:15px; }
+.fx-revenue-general .fx-revenue-mini-kpis > div { border:1px solid var(--rep-border); border-radius:13px; background:var(--rep-surface); padding:14px; display:flex; flex-direction:column; gap:6px; }
+.fx-revenue-general .fx-revenue-mini-kpis span { font-size:12px; color:var(--rep-muted); }
+.fx-revenue-general .fx-revenue-mini-kpis strong { font-size:19px; color:var(--rep-ink); }
+.fx-revenue-general .fx-revenue-detail-warning { display:flex; align-items:center; gap:8px; margin:0 0 15px; color:var(--rep-muted); font-size:12px; }
+.fx-revenue-general .fx-revenue-shortcuts > .fx-general-shortcuts { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:1120px) {
+  .fx-revenue-general .fx-revenue-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .fx-revenue-general .fx-revenue-breakdown-items { grid-template-columns:1fr; }
+  .fx-revenue-general .fx-revenue-shortcuts > .fx-general-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+  .fx-revenue-general .fx-revenue-kpis, .fx-revenue-general .fx-revenue-mini-kpis { grid-template-columns:1fr; }
+  .fx-revenue-general .fx-revenue-shortcuts > .fx-general-shortcuts { grid-template-columns:1fr; }
+  .fx-revenue-general .fx-revenue-breakdown-items > div { flex-wrap:wrap; }
+}

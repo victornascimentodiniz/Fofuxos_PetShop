@@ -1,0 +1,43 @@
+FOFUXOS GESTÃO — ETAPA 20.32
+RELATÓRIOS DIRETAMENTE NA SIDEBAR + VISÃO GERAL DO FATURAMENTO
+
+O QUE MUDA
+- O menu principal deixa de se chamar "Relatórios e auditoria" e passa a ser "Relatórios".
+- Ao clicar em Relatórios, o menu apresenta diretamente Faturamento / Vendas e os tipos de relatório, sem um segundo item "Relatórios".
+- O primeiro link é "Visão geral do faturamento". Faturamento líquido, quantidade de vendas, ticket médio, descontos, evolução diária e formas de pagamento vêm dos relatórios existentes da API.
+- Auditoria fica dentro de Administração e mantém a permissão audit.view.
+- Todos os relatórios de vendas, caixa, produtos, clientes, banho e entregas permanecem.
+- Sem relatórios fiscais, sem alterações na API/Prisma/Desktop, sem migrations.
+- Mantém o modo claro/escuro do Web.
+
+COMO INSTALAR
+1) Faça backup da pasta web do projeto.
+2) Feche o servidor Web (Ctrl + C).
+3) Extraia TODO o ZIP diretamente em C:\Fofuxos-PetShop. O ZIP contém o instalador e a pasta PACOTE_20_32.
+4) Execute no PowerShell:
+   cd C:\Fofuxos-PetShop
+   node .\INSTALAR-FOFUXOS-RELATORIOS-20-32.cjs
+5) Compile e inicie o Web:
+   cd C:\Fofuxos-PetShop\web
+   npm.cmd run build
+   npm.cmd run dev
+6) No navegador, abra http://localhost:5173/relatorios e atualize com Ctrl + Shift + R.
+
+REQUISITOS
+- A Central de Relatórios das etapas 20.25/20.26 deve estar instalada.
+- Execute o instalador SOMENTE após extrair a pasta PACOTE_20_32.
+- O instalador valida a estrutura dos arquivos e cria BACKUPS_FOFUXOS\relatorios-20-32-<data>.
+- Se os arquivos de navegação tiverem sido modificados substancialmente, o instalador interrompe sem sobrescrever o layout atual.
+
+VALIDAÇÃO
+- Instalação simulada com duas execuções consecutivas: OK.
+- Verificação TypeScript isolada dos arquivos adicionados/alterados: nenhum erro próprio novo.
+- A cópia de referência ainda apresenta problemas anteriores em CustomersPets.tsx, portanto confirme o build no seu Windows.
+- Sem execução contra banco real ou homologação final de números.
+
+NOTA SOBRE FATURAMENTO
+- Faturamento líquido = total das vendas concluídas (já descontados os descontos).
+- Recebimentos por meio = pagamentos associados às vendas concluídas.
+- Contas a receber ainda não pagas NÃO compõem o faturamento dessas vendas concluídas.
+- Sangrias/suprimentos não são vendas e não são somados.
+- Consultas existentes da API podem limitar períodos com mais de 5.000 vendas, retornando erro explícito.

@@ -12,7 +12,7 @@ export class BathController {
   constructor(private readonly bathService: BathService, private readonly delivery: BathDeliveryService) {}
 
   @Get('board') @RequirePermissions('pos.access')
-  board() { return this.bathService.board(); }
+  board(@Query('terminalCode') terminalCode?: string) { return this.bathService.board(terminalCode); }
 
   @Get('rates') @RequirePermissions('services.view')
   rates() { return this.bathService.rates(); }
@@ -28,7 +28,7 @@ export class BathController {
   }
 
   @Get('ready') @RequirePermissions('pos.access', 'pos.sell')
-  ready() { return this.bathService.readyForCheckout(); }
+  ready(@Query('terminalCode') terminalCode?: string, @Query('fulfillmentMode') fulfillmentMode?: string) { return this.bathService.readyForCheckout(terminalCode, fulfillmentMode); }
 
   @Post('bays/configure') @RequirePermissions('pos.access')
   configureBays(@Body() data: { count: number }, @Req() req: AuthenticatedRequest) {
@@ -44,6 +44,11 @@ export class BathController {
   @Post('visits') @RequirePermissions('pos.access')
   create(@Body() data: VisitDto, @Req() req: AuthenticatedRequest) {
     return this.bathService.create(data, req.user.id, req.ip);
+  }
+
+  @Post('visits/:id/fulfillment') @RequirePermissions('pos.access')
+  fulfillment(@Param('id', ParseUUIDPipe) id: string, @Body() data: { terminalCode: string; fulfillmentMode: 'PICKUP' | 'DELIVERY' }, @Req() req: AuthenticatedRequest) {
+    return this.bathService.setFulfillment(id, data, req.user.id, req.ip);
   }
 
   @Post('visits/:id/price') @RequirePermissions('pos.access')
@@ -62,25 +67,25 @@ export class BathController {
   }
 
   @Get('deliveries') @RequirePermissions('pos.access')
-  deliveries() { return this.delivery.list(); }
+  deliveries(@Query('terminalCode') terminalCode: string) { return this.delivery.list(terminalCode); }
 
   @Post('deliveries') @RequirePermissions('pos.access', 'pos.sell')
-  prepareDelivery(@Body() data: {visitId:string;driverName:string;address:string;notes?:string;items:{productId:string;quantity:string}[]}, @Req() req: AuthenticatedRequest) {
+  prepareDelivery(@Body() data: {visitId:string;terminalCode:string;driverName:string;address:string;notes?:string;items:{productId:string;quantity:string}[]}, @Req() req: AuthenticatedRequest) {
     return this.delivery.prepare(data,req.user.id,req.ip);
   }
 
   @Post('deliveries/:id/update') @RequirePermissions('pos.access', 'pos.sell')
-  updateDelivery(@Param('id',ParseUUIDPipe) id:string,@Body() data:{driverName:string;address:string;items:{productId:string;quantity:string}[]},@Req() req:AuthenticatedRequest) {
+  updateDelivery(@Param('id',ParseUUIDPipe) id:string,@Body() data:{terminalCode:string;driverName:string;address:string;items:{productId:string;quantity:string}[]},@Req() req:AuthenticatedRequest) {
     return this.delivery.updatePreparing(id,data,req.user.id,req.ip);
   }
 
   @Post('deliveries/:id/dispatch') @RequirePermissions('pos.access', 'pos.sell')
-  dispatchDelivery(@Param('id',ParseUUIDPipe) id:string,@Req() req:AuthenticatedRequest) {
-    return this.delivery.dispatch(id,req.user.id,req.ip);
+  dispatchDelivery(@Param('id',ParseUUIDPipe) id:string,@Body() data:{terminalCode:string},@Req() req:AuthenticatedRequest) {
+    return this.delivery.dispatch(id,data?.terminalCode,req.user.id,req.ip);
   }
 
   @Post('deliveries/:id/confirm') @RequirePermissions('pos.access')
-  confirmDelivery(@Param('id',ParseUUIDPipe) id:string,@Body() data:{recipient?:string;notes?:string},@Req() req:AuthenticatedRequest) {
+  confirmDelivery(@Param('id',ParseUUIDPipe) id:string,@Body() data:{terminalCode:string;recipient?:string;notes?:string},@Req() req:AuthenticatedRequest) {
     return this.delivery.confirm(id,data,req.user.id,req.ip);
   }
 

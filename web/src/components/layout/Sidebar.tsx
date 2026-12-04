@@ -25,7 +25,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
     .filter(group => group.items.length > 0), [userPermissions.join('|')])
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  const activeReport = new URLSearchParams(location.search).get('tipo') || 'sales'
+  const activeReport = new URLSearchParams(location.search).get('tipo') || 'overview'
   const [reportListOpen, setReportListOpen] = useState(true)
   const [reportSectionsOpen, setReportSectionsOpen] = useState<Record<string, boolean>>({
     'Faturamento · Vendas': true,
@@ -35,6 +35,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
   useEffect(() => {
     if (location.pathname !== '/relatorios') return
     const currentGroup = reportGroups.find((g) => g.items.some((x) => x.kind === activeReport))
+    if (activeReport === 'overview') setReportSectionsOpen((prev) => ({ ...prev, ['Faturamento · Vendas']: true }))
     if (currentGroup) setReportSectionsOpen((prev) => ({ ...prev, [currentGroup.label]: true }))
     if (currentGroup?.label === 'Faturamento · Vendas') setSalesGroupOpen(true)
     setReportListOpen(true)
@@ -118,6 +119,12 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
                                   <span>{groupTitle}</span>{groupOpen ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
                                 </button>
                                 {groupOpen && <div className="fx-side-report-children">
+                                  {isSalesGroup && <NavLink to="/relatorios?tipo=overview"
+                                    onClick={onClose} title="Indicadores gerais do faturamento"
+                                    aria-current={location.pathname === '/relatorios' && activeReport === 'overview' ? 'page' : undefined}
+                                    className={`fx-side-report-link ${location.pathname === '/relatorios' && activeReport === 'overview' ? 'is-active' : ''}`}>
+                                    Visão geral do faturamento
+                                  </NavLink>}
                                   {isSalesGroup && <button type="button" className="fx-side-report-group-button fx-side-report-sales"
                                     aria-expanded={salesGroupOpen} onClick={() => setSalesGroupOpen((prev) => !prev)}>
                                     <span>Vendas</span>{salesGroupOpen ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}

@@ -14,13 +14,29 @@ type ItemInput = {productId: string; quantity: string};
 export class BathDeliveryService {
   constructor(private readonly db: PrismaService) {}
 
-  list() {
+  private async cashSession(tx: Prisma.TransactionClient, terminalCode: string, userId?: string) {
+    if (typeof terminalCode !== 'string' || !/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(terminalCode)) throw new BadRequestException('Terminal inválido.');
+    const session = await tx.cashSession.findFirst({ where: { terminalCode, status: 'OPEN' } });
+    if (!session) throw new ConflictException('Abra o caixa para gerenciar entregas.');
+    if (userId && session.openedById !== userId) throw new ConflictException('O caixa pertence a outro operador.');
+    return session;
+  }
+
+  private belongsToSession(visit: { cashSessionId: string | null; createdAt: Date; createdById: string }, session: { id: string; openedAt: Date; openedById: string }) {
+    return visit.cashSessionId === session.id || (visit.cashSessionId === null && visit.createdAt >= session.openedAt && visit.createdById === session.openedById);
+  }
+
+  async list(terminalCode: string) {
+    if (!terminalCode) throw new BadRequestException('Informe o terminal.');
+    const session = await this.db.cashSession.findFirst({ where: { terminalCode, status: 'OPEN' } });
+    if (!session) return [];
     return this.db.bathDeliveryOrder.findMany({
+      where: { visit: { is: { OR: [ { cashSessionId: session.id }, { cashSessionId: null, createdAt: { gte: session.openedAt }, createdById: session.openedById } ] } } },
       include, orderBy: { createdAt: 'desc' }, take: 200,
     });
   }
 
-  async prepare(data: {visitId: string;driverName: string;address: string;notes?:string;items:ItemInput[]}, userId:string, ipAddress?:string) {
+  async prepare(data: {visitId: string;terminalCode:string;driverName:string;address:string;notes?:string;items:ItemInput[]}, userId:string, ipAddress?:string) {
     if (!data || !uuid.test(data.visitId || '')) throw new BadRequestException('Atendimento inválido.');
     const driver = data.driverName?.trim(); const address = data.address?.trim();
     if (!driver || driver.length > 120 || !address || address.length > 300 || (data.notes?.length || 0)>2000)
@@ -29,8 +45,11 @@ export class BathDeliveryService {
     if (new Set(data.items.map(i=>i.productId)).size!==data.items.length || data.items.some(i=>!uuid.test(i.productId || '')))
       throw new BadRequestException('Produtos inválidos ou repetidos.');
     return this.db.$transaction(async tx => {
+      const session = await this.cashSession(tx, data.terminalCode, userId);
       const visit = await tx.bathVisit.findUnique({where:{id:data.visitId},include:{lines:true,deliveryOrder:true}});
       if (!visit || visit.status!=='READY' || visit.saleId || visit.deliveryOrder) throw new ConflictException('Atendimento não está pronto ou já possui uma entrega/cobrança.');
+      if (!this.belongsToSession(visit,session)) throw new ConflictException('Atendimento pertence a outro caixa.');
+      if (visit.fulfillmentMode !== 'DELIVERY') throw new BadRequestException('Marque Entrega externa no atendimento antes de preparar o pedido.');
       if (!visit.lines.length) throw new BadRequestException('Precifique o atendimento antes da entrega.');
       const products = await tx.product.findMany({where:{id:{in:data.items.map(i=>i.productId)}},select:{id:true,name:true,active:true,isService:true,controlStock:true,salePrice:true,unit:true,saleType:true}});
       const byId = new Map(products.map(product=>[product.id,product]));
@@ -47,20 +66,22 @@ export class BathDeliveryService {
       const order=await tx.bathDeliveryOrder.create({data:{visitId:data.visitId,driverName:driver,address,notes:data.notes?.trim()||null,createdById:userId,items:{create:lines}},include});
       await tx.auditLog.create({data:{userId,ipAddress,action:'BATH_DELIVERY_PREPARED',entity:'BathDeliveryOrder',entityId:order.id,description:`Entrega preparada: ${order.visit.pet.name}, ${lines.length} mercadoria(s) adicional(is).`}});
       return order;
-    });
+    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   }
 
   // Alteracoes permitidas apenas enquanto o pedido esta PREPARING.
   // Os produtos ainda nao sairam do estoque, por isso nao ha estorno nem nova baixa.
-  async updatePreparing(id:string,data:{driverName:string;address:string;items:ItemInput[]},userId:string,ipAddress?:string) {
+  async updatePreparing(id:string,data:{terminalCode:string;driverName:string;address:string;items:ItemInput[]},userId:string,ipAddress?:string) {
     if (!uuid.test(id)) throw new BadRequestException('Entrega invalida.');
     const driver = data?.driverName?.trim();
     const address = data?.address?.trim();
     if (!driver || driver.length > 120 || !address || address.length > 300) throw new BadRequestException('Preencha entregador e endereco validos.');
     if (!Array.isArray(data.items) || data.items.length > 30 || new Set(data.items.map(i=>i.productId)).size !== data.items.length || data.items.some(i=>!uuid.test(i.productId||''))) throw new BadRequestException('Lista de produtos invalida.');
     return this.db.$transaction(async tx=>{
+      const session = await this.cashSession(tx, data.terminalCode, userId);
       const order=await tx.bathDeliveryOrder.findUnique({where:{id},include:{visit:{include:{lines:true}}}});
       if (!order) throw new NotFoundException('Entrega nao encontrada.');
+      if (!this.belongsToSession(order.visit,session)) throw new ConflictException('Entrega pertence a outro caixa.');
       if (order.status !== 'PREPARING' || order.saleId || order.visit.saleId) throw new ConflictException('Somente pedidos em preparacao podem ser alterados.');
       // Trava o pedido para impedir edicao concorrente com despacho.
       const lock=await tx.bathDeliveryOrder.updateMany({where:{id,status:'PREPARING',saleId:null},data:{driverName:driver,address}});
@@ -84,10 +105,12 @@ export class BathDeliveryService {
     },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   }
 
-  async dispatch(id:string,userId:string,ipAddress?:string) {
+  async dispatch(id:string,terminalCode:string,userId:string,ipAddress?:string) {
     return this.db.$transaction(async tx=>{
+      const session = await this.cashSession(tx, terminalCode, userId);
       const order=await tx.bathDeliveryOrder.findUnique({where:{id},include:{items:true,visit:true}});
       if(!order) throw new NotFoundException('Entrega não encontrada.');
+      if (!this.belongsToSession(order.visit,session)) throw new ConflictException('Entrega pertence a outro caixa.');
       if(order.status!=='PREPARING'||order.visit.status!=='READY'||order.visit.saleId) throw new ConflictException('Entrega não está pronta para saída.');
       // A mercadoria sai fisicamente agora. É baixada uma única vez, nunca no recebimento.
       for (const item of order.items) {
@@ -107,11 +130,13 @@ export class BathDeliveryService {
     },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   }
 
-  async confirm(id:string,data:{recipient?:string;notes?:string},userId:string,ipAddress?:string) {
+  async confirm(id:string,data:{terminalCode:string;recipient?:string;notes?:string},userId:string,ipAddress?:string) {
     if((data?.recipient?.length||0)>120||(data?.notes?.length||0)>500) throw new BadRequestException('Informações da entrega muito longas.');
     return this.db.$transaction(async tx=>{
+      const session = await this.cashSession(tx, data.terminalCode, userId);
       const order=await tx.bathDeliveryOrder.findUnique({where:{id},include:{visit:true}});
       if(!order) throw new NotFoundException('Entrega não encontrada.');
+      if (!this.belongsToSession(order.visit,session)) throw new ConflictException('Entrega pertence a outro caixa.');
       if(order.status!=='OUT_FOR_DELIVERY') throw new ConflictException('Entrega não está em rota.');
       const changed=await tx.bathDeliveryOrder.updateMany({where:{id,status:'OUT_FOR_DELIVERY'},data:{status:'DELIVERED',deliveredAt:new Date(),deliveredByName:data?.recipient?.trim()||null,deliveryNotes:data?.notes?.trim()||null}});
       if(changed.count!==1) throw new ConflictException('Entrega já confirmada.');

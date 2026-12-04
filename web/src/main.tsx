@@ -6,6 +6,8 @@ import './styles/fofuxos-polish.css'
 import './styles/fofuxos-design-system.css'
 import './styles/fofuxos-dark-global.css'
 import './styles/fofuxos-modals-dark-20-28.css'
+import './styles/fofuxos-permissions-20-29.css'
+import './styles/fofuxos-modal-layout-20-30.css'
 
 // Restaura a preferência antes da montagem do React.
 try {

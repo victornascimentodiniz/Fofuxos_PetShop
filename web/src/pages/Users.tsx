@@ -6,6 +6,7 @@ import {
 } from 'react'
 
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   Users as UsersIcon,
@@ -541,8 +542,8 @@ export default function Users() {
 
       </div>
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      {modal && createPortal(
+        <div className="fx-dialog-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 
           <form
             onSubmit={handleSubmit}
@@ -741,10 +742,10 @@ export default function Users() {
 
                       <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
                         <ShieldCheck size={19} />
-                        {selectedProfile.permissions.length} permissões concedidas
+                        {selectedProfile.permissions.length} permissões herdadas do perfil
                       </div>
 
-                      <div className="mt-3 max-h-40 space-y-2 overflow-y-auto">
+                      <p className="mt-2 text-xs text-emerald-800">Os acessos são definidos pelo perfil escolhido. Para alterar os direitos de um usuário, configure o perfil no menu Perfis de acesso.</p><div className="mt-3 max-h-40 space-y-2 overflow-y-auto">
                         {selectedProfile.permissions.map(
                           (permission) => (
                             <p
@@ -794,7 +795,7 @@ export default function Users() {
 
           </form>
         </div>
-      )}
+      , document.body)}
 
     </div>
   )

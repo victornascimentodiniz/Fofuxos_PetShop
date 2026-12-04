@@ -170,6 +170,9 @@ export class SalesService {
             where: { id: dto.bathVisitId }, include: { lines: true },
           }) : null;
           if (dto.bathVisitId && !bathVisit) throw new NotFoundException('Atendimento não encontrado.');
+          if (bathVisit && bathVisit.cashSessionId !== session.id && !(bathVisit.cashSessionId === null && bathVisit.createdAt >= (await tx.cashSession.findUniqueOrThrow({where:{id:session.id}})).openedAt)) throw new ConflictException('Este atendimento pertence a outro turno de caixa.');
+          if (bathVisit && !delivery && bathVisit.fulfillmentMode === 'DELIVERY') throw new ConflictException('Atendimento marcado para entrega externa. Receba pelo painel Entregas.');
+          if (bathVisit && delivery && bathVisit.fulfillmentMode !== 'DELIVERY') throw new ConflictException('Atendimento não está marcado para entrega externa.');
           if (bathVisit && (bathVisit.status !== 'READY' || bathVisit.saleId)) {
             throw new ConflictException('Este atendimento não está pronto para cobrança ou já foi pago.');
           }

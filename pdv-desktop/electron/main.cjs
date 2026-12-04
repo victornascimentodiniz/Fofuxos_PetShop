@@ -19,7 +19,7 @@ const allowed = [
   { pattern: /^\/auth\/me$/, methods: ['GET'] },
   { pattern: /^\/auth\/logout$/, methods: ['POST'] },
   { pattern: /^\/pos\/cash\/(open|withdrawal|supply|close)$/, methods: ['POST'] },
-  { pattern: /^\/pos\/cash\/(current|history|current-report)$/, methods: ['GET'] },
+  { pattern: /^\/pos\/cash\/(current|history|current-report|closing-check)$/, methods: ['GET'] },
   { pattern: /^\/pos\/cash\/closed-report\/[0-9a-f-]{36}$/i, methods: ['GET'] },
   { pattern: /^\/pos\/attendance-groups$/, methods: ['GET'] },
   { pattern: /^\/pos\/sales\/products$/, methods: ['GET'] },
@@ -35,6 +35,7 @@ const allowed = [
   { pattern: /^\/bath\/visits$/, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/price$/i, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/status$/i, methods: ['POST'] },
+  { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/fulfillment$/i, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/consumption$/i, methods: ['POST'] },
   { pattern: /^\/bath\/report$/, methods: ['GET'] },
   // Entregas: preparação, saída, confirmação física e cobrança pelo PDV.

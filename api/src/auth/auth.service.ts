@@ -95,7 +95,7 @@ export class AuthService {
 
   /** Apenas nomes e logins dos operadores autorizados; nunca expor dados sensíveis. */
   async listPosOperators() {
-    return this.prisma.user.findMany({
+    const operators = await this.prisma.user.findMany({
       where: {
         active: true,
         mustChangePassword: false,
@@ -108,10 +108,16 @@ export class AuthService {
           },
         },
       },
-      select: { name: true, username: true },
+      select: { name: true, username: true, cashSessionsOpened: {
+        where: { status: 'OPEN' }, select: { terminalCode: true, openedAt: true }, take: 1,
+      } },
       orderBy: [{ name: 'asc' }, { username: 'asc' }],
       take: 250,
     });
+    return operators.map(({ name, username, cashSessionsOpened }) => ({
+      name, username, cashOpen: cashSessionsOpened.length > 0,
+      terminalCode: cashSessionsOpened[0]?.terminalCode ?? null,
+    }));
   }
 
   async login(
