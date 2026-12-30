@@ -1,0 +1,18 @@
+<service>
+  <id>FofuxosServidorLocalTeste</id>
+  <name>Fofuxos Gestao - Servidor Local (Teste)</name>
+  <description>Inicializa API compilada e Gerencial Web local no mesmo PC.</description>
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>&quot;C:\Fofuxos-PetShop\tools\fofuxos-servidor-local.cjs&quot;</arguments>
+  <workingdirectory>C:\Fofuxos-PetShop</workingdirectory>
+  <env name="NODE_ENV" value="production" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <depend>postgresql-x64-19</depend>
+  <onfailure action="restart" delay="10 sec" />
+  <logpath>C:\Fofuxos-PetShop\SERVICO-FOFUXOS-TESTE\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

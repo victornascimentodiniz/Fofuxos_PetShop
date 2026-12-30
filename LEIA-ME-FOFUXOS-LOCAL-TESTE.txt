@@ -1,0 +1,37 @@
+FOFUXOS GESTAO 1.0 — ETAPA: SERVIDOR LOCAL DE TESTE
+====================================================
+
+OBJETIVO
+- Testar a API NestJS em produção e o Gerencial Web compilado no mesmo computador.
+- Substituir npm run start:prod + vite preview por um único inicializador de teste.
+- Usar Web em http://localhost:5173 e API em http://127.0.0.1:3001/api.
+- Manter o PDV Desktop já instalado, sem modificar seus arquivos.
+
+INSTALACAO DESTE TESTE (no PC de desenvolvimento)
+1) Faça backup do projeto e mantenha os arquivos do sistema que você já usa.
+2) Extraia o ZIP inteiro na pasta C:\Fofuxos-PetShop, preservando a pasta tools.
+3) Com o PostgreSQL iniciado, execute:
+     cd C:\Fofuxos-PetShop\api
+     npm.cmd run build
+     cd C:\Fofuxos-PetShop\web
+     npm.cmd run build
+4) Encerre as janelas anteriores de API (start:dev/start:prod) e Vite/preview.
+5) Execute C:\Fofuxos-PetShop\VERIFICAR-FOFUXOS-PRODUCAO.cmd.
+6) Execute C:\Fofuxos-PetShop\INICIAR-FOFUXOS-SERVIDOR-LOCAL.cmd.
+7) Acesse http://localhost:5173 e abra o Fofuxos PDV instalado.
+8) Teste login, consultas, estoque e relatórios. Para parar, Ctrl+C.
+
+NAO ALTERA
+- Banco de dados, tabelas, migrations, .env, PDV Desktop nem API/Web source.
+- Não substitui nem instala o PostgreSQL; usa o já configurado.
+
+IMPORTANTE
+- Este é APENAS um teste no computador de desenvolvimento; ele AINDA PRECISA do Node.js instalado.
+- NÃO é o instalador final .exe para cliente.
+- O servidor só escuta 127.0.0.1 para evitar acesso da rede nesta versão.
+- A API deve estar configurada para porta 3001 e CORS FRONTEND_URL=http://localhost:5173.
+- O Web precisa ter sido compilado para apontar à API local (por padrão http://localhost:3001/api).
+- O cliente final receberá futuramente um pacote com runtime e serviço Windows, sem o fonte original.
+- Os códigos executáveis/compilados podem ser inspecionados por administradores locais.
+- Não execute migrations sem backup e procedimento de recuperação testado.
+- Antes de instalar no cliente, verifique as vulnerabilidades identificadas pelo npm audit.

@@ -1,0 +1,59 @@
+FOFUXOS - ETAPA: SERVICO WINDOWS LOCAL (TESTE NO COMPUTADOR DE DESENVOLVIMENTO)
+================================================================================
+
+O que faz:
+ - Configura um servico Windows para executar tools/fofuxos-servidor-local.cjs
+ - Esse inicializador ja testado inicia a API compilada e hospeda o Web compilado
+ - Mantem Web e API acessiveis somente no proprio computador (localhost)
+ - Inicia automaticamente com Windows, respeitando dependencia PostgreSQL quando encontrada
+ - Cria logs e tenta reiniciar se o processo falhar
+ - NAO altera schema, banco, .env, migrations, codigo-fonte nem PDV Desktop
+
+NAO E AINDA O INSTALADOR FINAL DO CLIENTE.
+Ainda depende do Node.js instalado e dos arquivos compilados presentes em C:\Fofuxos-PetShop.
+O teste utiliza a conta LocalSystem do Windows; para a distribuicao real usaremos
+conta de servico com privilegios minimos, diretórios protegidos e runtime empacotado.
+
+INSTALACAO:
+ 1) Confirme que PDV e Gerencial funcionam com o inicializador CMD antigo.
+ 2) Pare o CMD inicializador antigo (Ctrl+C) e outros terminais com API/Web.
+ 3) Deixe o PostgreSQL ligado.
+ 4) Extraia a pasta SERVICO-FOFUXOS-TESTE na raiz C:\Fofuxos-PetShop.
+ 5) Abra PowerShell como ADMINISTRADOR.
+ 6) Execute:
+      cd C:\Fofuxos-PetShop\SERVICO-FOFUXOS-TESTE
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\INSTALAR-FOFUXOS-SERVICO-TESTE.ps1
+ 7) O script baixa WinSW-x64.exe da release oficial 2.14.2 do GitHub,
+    verifica seu hash SHA256 e instala o servico FofuxosServidorLocalTeste.
+ 8) Verifique:
+      Get-Service FofuxosServidorLocalTeste
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\VERIFICAR-FOFUXOS-SERVICO-TESTE.ps1
+ 9) Acesse http://localhost:5173 e abra o PDV instalado.
+ 10) Opcional: reinicie Windows para confirmar inicio automatico.
+
+PARAR SEM DESINSTALAR:
+  Stop-Service FofuxosServidorLocalTeste
+
+INICIAR NOVAMENTE:
+  Start-Service FofuxosServidorLocalTeste
+
+DESINSTALAR APENAS O SERVICO:
+  PowerShell como administrador:
+  cd C:\Fofuxos-PetShop\SERVICO-FOFUXOS-TESTE
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DESINSTALAR-FOFUXOS-SERVICO-TESTE.ps1
+
+OBSERVACOES:
+ - Somente testado por analise/validacoes locais, nao validado no Windows do cliente.
+ - Necessario acesso HTTPS a github.com para baixar WinSW. Nao baixe de fonte desconhecida.
+ - Ao instalar como LocalSystem, o processo tera privilegios elevados: restrinja o teste
+   a maquina de desenvolvimento e nao use essa configuracao em clientes.
+ - Se portas 3001/5173 estiverem ocupadas, feche o inicializador anterior primeiro.
+ - Não exclua o banco ou o projeto e nao execute migrations para testar o servico.
+ - Primeiro valide login e funcionalidades. O empacotamento final deve isolar o banco e
+   evitar distribuir codigo TypeScript/React de desenvolvimento ou senhas publicamente.
+ - Verifique backups de dados do cliente e seguranca de dependencias antes de implantar.
+
+WinSW projeto oficial: https://github.com/winsw/winsw
+Release: https://github.com/winsw/winsw/releases/tag/v2.14.2
+SHA256 WinSW-x64.exe:
+77bc980a0ad882ada588d7682ad4281fcdf4a540e6dd599e35d3a28d1f622448
