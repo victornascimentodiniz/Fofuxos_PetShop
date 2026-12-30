@@ -1,0 +1,30 @@
+/* Fofuxos Etapa 21 - escopado para evitar conflitos com cadastros existentes */
+.s21{padding:1rem 1.25rem 3rem;color:var(--text-primary,#253046);font-family:inherit}
+.dark .s21{color:#f4f7fb}
+.s21-head,.s21-report-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.s21-head{margin-bottom:1.25rem}.s21 h1{font-size:clamp(1.6rem,3vw,2rem);font-weight:750;display:flex;align-items:center;gap:.65rem}
+.s21 h1 svg,.s21 h2 svg{color:#ad4679}.s21 h2{display:flex;align-items:center;gap:.55rem;font-size:1.1rem;font-weight:700;margin:0 0 .5rem}
+.s21 p{opacity:.78;font-size:.91rem}.s21-eyebrow{color:#ad4679;font-size:.7rem!important;font-weight:800;letter-spacing:.075em}
+.s21-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-bottom:1rem}
+.s21-cards article,.s21-panel{border:1px solid #dfe4eb;background:#fff;border-radius:16px;box-shadow:0 5px 18px #0715290a}
+.dark .s21-cards article,.dark .s21-panel{background:#162135;border-color:#34445b}
+.s21-cards article{padding:1rem;display:grid;gap:.5rem}.s21-cards span{font-size:.82rem;opacity:.72}.s21-cards strong{font-size:1.4rem}
+.s21-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.s21-panel{padding:1.25rem}.s21-panel form{display:grid;gap:.8rem;margin-top:1rem}
+.s21 label{display:grid;gap:.34rem;font-size:.83rem;font-weight:600}.s21 input,.s21 select{min-width:0;width:100%;padding:.7rem .8rem;border:1px solid #cbd2dd;border-radius:10px;background:#fff;color:#1b263b;font:inherit;font-size:.94rem}
+.dark .s21 input,.dark .s21 select{background:#0f1a2e;color:#f6f8fa;border-color:#43516a}
+.s21-two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.s21-button{border:1px solid transparent;border-radius:10px;padding:.7rem 1rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer;white-space:normal;text-align:center}
+.s21-button.primary{background:#ad4679;color:#fff}.s21-button.secondary{background:#173852;color:#fff}.s21-button.ghost{border-color:#abb5c6;background:transparent;color:inherit}
+.s21-button:disabled{opacity:.5;cursor:not-allowed}
+.s21-current{border:1px solid #d4dce6;border-radius:12px;padding:.75rem;display:grid;gap:.3rem}
+.dark .s21-current{border-color:#41516a}
+.s21-current span,.s21 small{font-size:.76rem;opacity:.75}.s21-current strong{font-size:1.18rem}
+.s21-alert,.s21-notice{border:1px solid;border-radius:10px;padding:.8rem;margin:.7rem 0;display:flex;align-items:center;gap:.6rem;font-size:.91rem}
+.s21-alert{border-color:#e8a0a0;color:#b83131}.s21-notice{border-color:#82c1a8;color:#237854}
+.s21-period{display:flex;gap:.6rem;align-items:end}.s21-scroll{overflow:auto;margin-top:.9rem}
+.s21 table{border-collapse:collapse;min-width:860px;width:100%;font-size:.84rem}.s21 td,.s21 th{padding:.8rem;text-align:left;border-bottom:1px solid #dce2e9;white-space:nowrap}
+.dark .s21 td,.dark .s21 th{border-color:#34445b}.s21 th{opacity:.72;font-size:.74rem}
+.s21 td small{display:block;margin-top:.2rem}.s21-footnote{margin-top:.8rem}.s21 a{color:#ad4679;text-decoration:underline}
+@media(max-width:900px){.s21-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.s21{padding:.5rem}.s21-cards{grid-template-columns:1fr}.s21-two{grid-template-columns:1fr}.s21-period{flex-wrap:wrap}}

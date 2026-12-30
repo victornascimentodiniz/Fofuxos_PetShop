@@ -37,6 +37,7 @@ import Finance from '../pages/Finance'
 import { AccountsPayable, AccountsReceivable } from '../pages/FinanceAccounts'
 import Audit from '../pages/Audit'
 import BathServices from '../pages/BathServices'
+import Supplies from '../pages/Supplies'
 
 // ============================================
 // LAYOUT E PROTECAO
@@ -361,6 +362,11 @@ export default function AppRoutes() {
                 path="estoque"
                 element={<Stock />}
               />
+
+            </Route>
+
+            <Route element={<ProtectedRoute permission="products.cost" />}>
+              <Route path="insumos" element={<Supplies />} />
             </Route>
 
             {/* ================================

@@ -11,7 +11,7 @@ export type CashReport = {
   salesCount: number;
   paymentsByMethod: { method: string; amount: string }[];
   sales: {
-    id: string; number: number; createdAt: string; channel: 'COUNTER' | 'BATH_COUNTER' | 'DELIVERY';
+    id: string; number: number; status: 'COMPLETED' | 'CANCELLED'; createdAt: string; channel: 'COUNTER' | 'BATH_COUNTER' | 'DELIVERY';
     subtotal: string; discountAmount: string; totalAmount: string; notes: string | null;
     operator: { name: string };
     bathVisit: { pet: { name: string; customer: { name: string } }; deliveryOrder: { id: string; driverName: string; status: string } | null } | null;

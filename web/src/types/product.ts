@@ -10,6 +10,8 @@ export type ProductSaleType =
   | 'UNIT'
   | 'WEIGHT'
 
+export type ProductUsageType = "RETAIL" | "INTERNAL"
+
 export type ProductStatus =
   | 'all'
   | 'active'
@@ -38,6 +40,8 @@ export interface Product {
 
   unit: ProductUnit
   saleType: ProductSaleType
+  usageType: ProductUsageType
+  packageVolumeMl: string | null
 
   costPrice?: string
   salePrice: string
@@ -76,6 +80,8 @@ export interface ProductInput {
 
   unit?: ProductUnit
   saleType?: ProductSaleType
+  usageType?: ProductUsageType
+  packageVolumeMl?: string | null
 
   costPrice?: string
   salePrice?: string

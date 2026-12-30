@@ -9,6 +9,9 @@ const money = (value: Prisma.Decimal | number | null | undefined) => new D(value
 const saleSelect = {
   id: true, number: true, status: true, subtotal: true, discountAmount: true,
   totalAmount: true, notes: true, createdAt: true,
+  cancelledAt: true, cancellationReason: true, refundReference: true,
+  cancelledBy: { select: { id: true, name: true } },
+  cancellationApprovedBy: { select: { id: true, name: true } },
   operator: { select: { id: true, name: true } },
   cashSession: { select: { id: true, terminalCode: true, openedAt: true } },
   items: { select: { id: true, productId: true, productName: true, unit: true, quantity: true, unitPrice: true, totalAmount: true } },

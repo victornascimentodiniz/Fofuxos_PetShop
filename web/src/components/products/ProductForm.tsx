@@ -74,9 +74,15 @@ export default function ProductForm({
     brandId: product?.brandId ?? '',
 
     saleType: product?.saleType ?? 'UNIT',
+    usageType: product?.usageType ?? 'RETAIL',
+    supplyUnit: (product?.unit === 'ML' ? 'ML' : 'L') as 'L' | 'ML',
+    packageVolumeMl: product?.packageVolumeMl ?? '5000',
+    packageCost: product?.usageType === 'INTERNAL'
+      ? (Number(product?.costPrice ?? 0) * (Number(product?.packageVolumeMl ?? 1000) / (product?.unit === 'L' ? 1000 : 1))).toFixed(2).replace('.', ',')
+      : '0,00',
 
-    costPrice: product?.costPrice ?? '0',
-    salePrice: product?.salePrice ?? '',
+    costPrice: product?.costPrice ?? '0,00',
+    salePrice: product?.salePrice ?? '0,00',
 
     controlStock: product?.controlStock ?? true,
     isService: product?.isService ?? false,
@@ -116,7 +122,8 @@ export default function ProductForm({
       ? (grossProfit / cost) * 100
       : 0
 
-  const weight = !form.isService && form.saleType === 'WEIGHT'
+  const internal = form.usageType === 'INTERNAL'
+  const weight = !internal && !form.isService && form.saleType === 'WEIGHT'
 
   // Preserva categoria ou marca inativa
   // durante a edição de produtos inativos.
@@ -180,7 +187,7 @@ export default function ProductForm({
       decimal(form.maxStock) || null
 
     if (
-      !form.isService &&
+      !internal && !form.isService &&
       (!editing || canChangePrice) &&
       (
         !/^\d{1,12}(\.\d{1,2})?$/.test(salePrice) ||
@@ -201,7 +208,7 @@ export default function ProductForm({
       return
     }
 
-    const stockPattern = weight
+    const stockPattern = internal || weight
       ? /^\d{1,11}(\.\d{1,3})?$/
       : /^\d{1,11}(\.0{1,3})?$/
 
@@ -244,7 +251,9 @@ export default function ProductForm({
       brandId: form.brandId || null,
 
       isService: form.isService,
-      controlStock: form.isService ? false : form.controlStock,
+      usageType: form.usageType,
+      packageVolumeMl: internal ? decimal(form.packageVolumeMl) : null,
+      controlStock: form.isService ? false : internal ? true : form.controlStock,
 
       minStock: form.isService ? '0' : minStock,
 
@@ -260,17 +269,29 @@ export default function ProductForm({
     // produto que já está cadastrado.
 
     if (!editing) {
-      payload.saleType = form.isService ? 'UNIT' : form.saleType
+      payload.saleType = form.isService || internal ? 'UNIT' : form.saleType
 
-      payload.unit = form.isService ? 'UN' : (weight ? 'KG' : 'UN')
+      payload.unit = internal ? form.supplyUnit : form.isService ? 'UN' : (weight ? 'KG' : 'UN')
     }
 
     if (canViewCost) {
-      payload.costPrice = costPrice
+      if (internal) {
+        const volume = Number(decimal(form.packageVolumeMl))
+        const price = Number(decimal(form.packageCost))
+        if (!Number.isFinite(volume) || volume <= 0 || !Number.isFinite(price) || price < 0) {
+          setError('Informe o volume da embalagem e o custo de compra validos.')
+          return
+        }
+        // O banco registra custo por unidade de estoque L ou ML, nao o custo total do galao.
+        const unitCost = price / (volume / (form.supplyUnit === 'L' ? 1000 : 1))
+        payload.costPrice = unitCost.toFixed(4)
+      } else {
+        payload.costPrice = costPrice
+      }
     }
 
     if (canChangePrice) {
-      payload.salePrice = form.isService ? '0.00' : salePrice
+      payload.salePrice = form.isService || internal ? '0.00' : salePrice
     }
 
     setSaving(true)
@@ -285,7 +306,7 @@ export default function ProductForm({
   }
 
   return (
-    <div className="product-modal-overlay">
+    <div className="product-modal-overlay products-page">
 
       <section
         className="product-modal"
@@ -497,17 +518,22 @@ export default function ProductForm({
                   </div>
                 </div>
                 <div className="product-sale-options">
-                  <button type="button" className={!form.isService ? 'product-sale-option selected' : 'product-sale-option'}
-                    aria-pressed={!form.isService}
-                    disabled={saving || (editing && Number(product?.currentStock ?? 0) !== 0)}
-                    onClick={() => update('isService', false)}>
+                  <button type="button" className={!form.isService && !internal ? 'product-sale-option selected' : 'product-sale-option'}
+                    aria-pressed={!form.isService && !internal}
+                    disabled={saving || (editing && (product?.usageType === "INTERNAL" || Number(product?.currentStock ?? 0) !== 0))}
+                    onClick={() => setForm(current => ({...current, isService: false, usageType: 'RETAIL'}))}>
                     <Package size={24}/><div><strong>Produto</strong><small>Mercadoria, com ou sem controle de estoque</small></div>
                   </button>
                   <button type="button" className={form.isService ? 'product-sale-option selected' : 'product-sale-option'}
                     aria-pressed={form.isService}
-                    disabled={saving || (editing && (Number(product?.currentStock ?? 0) !== 0 || product?.saleType !== 'UNIT'))}
-                    onClick={() => setForm(current => ({...current, isService: true, controlStock: false, saleType: 'UNIT', salePrice: '0', minStock: '0', maxStock: '', location: ''}))}>
+                    disabled={saving || (editing && (product?.usageType === "INTERNAL" || Number(product?.currentStock ?? 0) !== 0 || product?.saleType !== 'UNIT'))}
+                    onClick={() => setForm(current => ({...current, usageType: 'RETAIL', isService: true, controlStock: false, saleType: 'UNIT', salePrice: '0', minStock: '0', maxStock: '', location: ''}))}>
                     <Scissors size={24}/><div><strong>Serviço</strong><small>Banho, tosa e adicionais, preço por porte</small></div>
+                  </button>
+                  <button type="button" className={internal ? 'product-sale-option selected' : 'product-sale-option'}
+                    aria-pressed={internal} disabled={saving || (editing && product?.usageType !== 'INTERNAL')}
+                    onClick={() => setForm(current => ({...current, usageType: 'INTERNAL', isService: false, controlStock: true, saleType: 'UNIT', salePrice: '0,00'}))}>
+                    <Warehouse size={24}/><div><strong>Insumo interno</strong><small>Shampoo, condicionador, perfume. Sem preco de venda.</small></div>
                   </button>
                 </div>
                 {form.isService && <div className="product-help"><Info size={16}/>
@@ -515,9 +541,36 @@ export default function ProductForm({
                 </div>}
               </section>
 
+              {internal && <section className="product-form-section">
+                <div className="product-section-title"><Warehouse size={21}/><div>
+                  <h3>Insumo de uso interno</h3><p>Sem preco de venda. O custo entra no relatorio operacional do banho.</p>
+                </div></div>
+                <div className="product-form-grid">
+                  <label className="product-field">Unidade de estoque
+                    <select value={form.supplyUnit} disabled={editing || saving}
+                      onChange={e => update('supplyUnit', e.target.value as 'L' | 'ML')}>
+                      <option value="L">Litros (L)</option><option value="ML">Mililitros (ML)</option>
+                    </select>
+                  </label>
+                  <label className="product-field">Volume da embalagem (mL)
+                    <input value={form.packageVolumeMl} inputMode="decimal"
+                      onFocus={e => e.currentTarget.select()}
+                      onChange={e => update('packageVolumeMl', e.target.value)} placeholder="5000"/>
+                  </label>
+                  {canViewCost && <label className="product-field">Custo de compra da embalagem (R$)
+                    <div className="product-money-input"><span>R$</span>
+                      <input value={form.packageCost} inputMode="decimal"
+                        onFocus={e => e.currentTarget.select()}
+                        onChange={e => update('packageCost', e.target.value)}/></div>
+                  </label>}
+                </div>
+                <div className="product-help"><Info size={16}/>
+                  Exemplo: galao de 5 L por R$ 150,00 = R$ 30,00 por litro. Registre a entrada de 5 L em Estoque ou Compras.
+                </div>
+              </section>}
               {/* COMERCIALIZACAO */}
 
-              {!form.isService && <section className="product-form-section">
+              {!form.isService && !internal && <section className="product-form-section">
 
                 <div className="product-section-title">
                   <ShoppingCart size={21} />
@@ -601,6 +654,7 @@ export default function ProductForm({
 
                         <input
                           value={form.costPrice}
+                          onFocus={(event) => event.currentTarget.select()}
                           onChange={(event) =>
                             update(
                               'costPrice',
@@ -622,6 +676,7 @@ export default function ProductForm({
 
                       <input
                         value={form.salePrice}
+                        onFocus={(event) => event.currentTarget.select()}
                         onChange={(event) =>
                           update(
                             'salePrice',
@@ -744,7 +799,7 @@ export default function ProductForm({
                       Unidade de estoque
 
                       <input
-                        value={weight ? 'Quilograma (KG)' : 'Unidade (UN)'}
+                        value={internal ? (form.supplyUnit === 'L' ? 'Litros (L)' : 'Mililitros (ML)') : weight ? 'Quilograma (KG)' : 'Unidade (UN)'}
                         disabled
                         readOnly
                       />
@@ -755,6 +810,7 @@ export default function ProductForm({
 
                       <input
                         value={form.minStock}
+                        onFocus={(event) => event.currentTarget.select()}
                         inputMode="decimal"
                         onChange={(event) =>
                           update(
@@ -771,6 +827,7 @@ export default function ProductForm({
 
                       <input
                         value={form.maxStock}
+                        onFocus={(event) => event.currentTarget.select()}
                         inputMode="decimal"
                         onChange={(event) =>
                           update(

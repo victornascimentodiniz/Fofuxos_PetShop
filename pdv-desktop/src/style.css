@@ -868,3 +868,20 @@ body,.shell{background:var(--pdv-bg)}
 
 /* Fofuxos - logotipo oficial - Etapa 20.27 (preservado) */
 .logoicon img,.stitch-login-brand-icon img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* Etapa 21 - cancelamento com autorizacao */
+.fx21-cancel-button{display:inline-flex;align-items:center;gap:.5rem;justify-content:center;margin-top:1rem;border:1px solid #d34e65!important;background:transparent!important;color:#e35c73!important;border-radius:10px;padding:.7rem 1rem;font-weight:700;cursor:pointer}
+.fx21-cancelled{padding:.5rem;color:#e9a4ad;font-weight:700}
+.fx21-cancel-overlay{position:fixed;inset:0;background:#06101ad9;display:flex;align-items:center;justify-content:center;z-index:10000;padding:1rem;overflow-y:auto}
+.fx21-cancel-modal{width:min(100%,510px);max-height:95vh;overflow-y:auto;background:#152337;border:1px solid #41516a;border-radius:18px;padding:1.4rem;box-shadow:0 20px 80px #0008;color:#f1f5fb}
+.fx21-cancel-modal h3{display:flex;align-items:center;gap:.6rem;font-size:1.25rem;color:#fff;margin:0}.fx21-cancel-modal h3 svg{color:#f07886}
+.fx21-cancel-modal p{font-size:.86rem;color:#bfcadc}
+.fx21-cancel-modal label{display:grid;gap:.35rem;margin-top:1rem;font-size:.85rem;font-weight:700}
+.fx21-cancel-modal input:not([type="checkbox"]),.fx21-cancel-modal textarea{width:100%;box-sizing:border-box;background:#0c1828;border:1px solid #41516a;color:#fff;padding:.7rem;border-radius:10px;font:inherit}
+.fx21-cancel-modal textarea{resize:vertical;min-height:75px}
+.fx21-refund{margin-top:1rem;border:1px solid #7e4a32;background:#37261d;padding:1rem;border-radius:10px}.fx21-refund b{font-size:.84rem}
+.fx21-cancel-modal .fx21-check{display:flex;align-items:flex-start;gap:.65rem;line-height:1.5;font-weight:500}
+.fx21-cancel-actions{display:flex;justify-content:flex-end;gap:.65rem;margin-top:1.5rem;flex-wrap:wrap}
+.fx21-cancel-actions button{border-radius:10px;padding:.7rem 1rem;border:1px solid #64718a;cursor:pointer;background:transparent;color:#fff;font-weight:700}
+.fx21-cancel-actions .fx21-danger{background:#a82f49;border-color:#a82f49}
+.fx21-cancel-actions button:disabled{opacity:.55;cursor:not-allowed}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Wallet, ShoppingBag, Truck, PawPrint, Banknote, CreditCard, QrCode, ArrowDownToLine, ArrowUpFromLine, Lock, Unlock, RefreshCw, ChevronDown, ChevronUp, History, CalendarClock, CheckCircle2 } from 'lucide-react'
+import type { FormEvent } from 'react'
+import { ShieldAlert, Wallet, ShoppingBag, Truck, PawPrint, Banknote, CreditCard, QrCode, ArrowDownToLine, ArrowUpFromLine, Lock, Unlock, RefreshCw, ChevronDown, ChevronUp, History, CalendarClock, CheckCircle2 } from 'lucide-react'
 import { api, money } from './api'
 import type { Cash, CashReport, PageData } from './api'
 
@@ -30,6 +31,13 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
   const [page,setPage] = useState(1)
   const [expanded,setExpanded] = useState<string|null>(null)
   const [loading,setLoading] = useState(false)
+  const [cancelTarget,setCancelTarget] = useState<{ id:string; number:number; external:boolean }|null>(null)
+  const [authorizerUsername,setAuthorizerUsername] = useState('')
+  const [authorizerPassword,setAuthorizerPassword] = useState('')
+  const [cancelReason,setCancelReason] = useState('')
+  const [refundReference,setRefundReference] = useState('')
+  const [externalRefundConfirmed,setExternalRefundConfirmed] = useState(false)
+  const [cancelling,setCancelling] = useState(false)
   const [counter,setCounter] = useState(0)
   const canHistory = can('pos.close')
   const currentSelected = !selectedId
@@ -53,6 +61,28 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
   const payments = report?.paymentsByMethod ?? []
   const getPayment = (method:string)=>payments.find(p=>p.method===method)?.amount??'0'
   const selectedSale = report?.sales.find(s => s.id === expanded) ?? report?.sales[0] ?? null
+  async function confirmCancel(event:FormEvent<HTMLFormElement>){
+    event.preventDefault()
+    if(!cancelTarget || cancelling)return
+    setCancelling(true)
+    try{
+      await api('POST',`/pos/sales/${cancelTarget.id}/cancel`,{
+        authorizerUsername:authorizerUsername.trim(), authorizerPassword,
+        reason:cancelReason.trim(), externalRefundConfirmed,
+        refundReference:refundReference.trim() || undefined
+      })
+      setCancelTarget(null);setAuthorizerPassword('');setAuthorizerUsername('');setCancelReason('');setRefundReference('')
+      setExternalRefundConfirmed(false)
+      await onRefreshCash()
+      setCounter(n=>n+1)
+    }catch(e){onError(detailsError(e))}
+    finally{setCancelling(false)}
+  }
+  function startCancel(s:NonNullable<typeof selectedSale>){
+    setAuthorizerUsername('');setAuthorizerPassword('');setCancelReason('')
+    setRefundReference('');setExternalRefundConfirmed(false)
+    setCancelTarget({id:s.id,number:s.number,external:s.payments.some(p=>p.method!=='CASH')})
+  }
   const activeSession = !!cash && currentSelected
   return <div className="cash-hub">
     <div className="cash-hub-heading">
@@ -90,7 +120,7 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
       {report?.sales.length ? report.sales.map(s=><div className="cash-hub-row" key={s.id}>
         <button className="cash-hub-row-button" onClick={()=>setExpanded(expanded===s.id?null:s.id)} aria-expanded={expanded===s.id}>
           <span className="cash-hub-row-icon">{channelIcon(s.channel)}</span>
-          <span className="cash-hub-row-text"><strong>Venda #{s.number}</strong><small>{channelName(s.channel)} · {date(s.createdAt)}</small></span>
+          <span className="cash-hub-row-text"><strong>Venda #{s.number} {s.status==='CANCELLED'?'· CANCELADA':''}</strong><small>{channelName(s.channel)} · {date(s.createdAt)}</small></span>
           <strong className="cash-hub-row-value">{money(s.totalAmount)}</strong>{expanded===s.id?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
         </button>
         {expanded===s.id&&<div className="cash-hub-details"><div><b>Operador:</b> {s.operator.name}</div>{s.bathVisit&&<div><b>Pet:</b> {s.bathVisit.pet.name} · <b>Tutor:</b> {s.bathVisit.pet.customer.name}</div>}{s.bathVisit?.deliveryOrder&&<div><b>Entregador:</b> {s.bathVisit.deliveryOrder.driverName} · <b>Situação:</b> {s.bathVisit.deliveryOrder.status}</div>}
@@ -105,7 +135,7 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
     <aside className="stitch-cash-inspector" aria-label="Detalhes da venda selecionada">
       {selectedSale ? <>
         <div className="stitch-cash-inspector-top"><span>DETALHAMENTO DA VENDA</span><strong>{channelName(selectedSale.channel)}</strong></div>
-        <h3>Venda #{selectedSale.number}</h3>
+        <h3>Venda #{selectedSale.number} {selectedSale.status==='CANCELLED'?'· Cancelada':''}</h3>
         <p>{date(selectedSale.createdAt)} · {selectedSale.operator.name}</p>
         {selectedSale.bathVisit&&<div className="stitch-cash-inspector-pet"><PawPrint size={16}/> {selectedSale.bathVisit.pet.name} · Tutor: {selectedSale.bathVisit.pet.customer.name}</div>}
         <h4>Produtos e serviços</h4>
@@ -117,6 +147,10 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
         {selectedSale.payments.map((pay,i)=><div className="stitch-cash-inspector-line" key={i}><span>{methodName(pay.method)}</span><b>{money(pay.amount)}</b></div>)}
         {selectedSale.bathVisit?.deliveryOrder&&<div className="stitch-cash-delivery"><Truck size={16}/><div><b>Entrega externa</b><span>Entregador: {selectedSale.bathVisit.deliveryOrder.driverName}</span><span>Status: {selectedSale.bathVisit.deliveryOrder.status}</span></div></div>}
         {selectedSale.notes&&<p>Observações: {selectedSale.notes}</p>}
+        {selectedSale.status==='COMPLETED' && report?.session.status==='OPEN' && currentSelected && <button
+          type="button" className="fx21-cancel-button"
+          onClick={()=>startCancel(selectedSale)}><ShieldAlert size={17}/> Cancelar venda (gerente/admin)</button>}
+        {selectedSale.status==='CANCELLED'&&<p className="fx21-cancelled">Venda cancelada. Consulte a auditoria para ver a autorização.</p>}
       </>:<div className="stitch-cash-empty">Selecione uma venda para visualizar os detalhes.</div>}
     </aside></div>}
     {tab==='movements'&&<section className="cash-hub-list"><div className="cash-hub-list-heading"><h3>Movimentações do caixa</h3><span>{report?.movementsCount||0} registro(s)</span></div>
@@ -128,5 +162,31 @@ export default function CashControl({cash,terminalCode,ownsCash,busy,pending,car
       {!sessions.some(s=>s.status==='CLOSED')&&<p className="cash-hub-none">Nenhum caixa fechado encontrado.</p>}
     </section>}
     {selectedId&&report&&<div className="cash-hub-footer-note">Caixa fechado em {date(report.session.closedAt)} · Contagem declarada: {money(report.session.closingDeclaredAmount||'0')} · Diferença: {money(Number(report.session.closingDeclaredAmount||0)-Number(report.summary.expectedCash))}</div>}
+    {cancelTarget&&<div className="fx21-cancel-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!cancelling)setCancelTarget(null)}}>
+      <form className="fx21-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="fx21-cancel-title"
+        onSubmit={e=>void confirmCancel(e)} onKeyDown={e=>{if(e.key==='Escape'&&!cancelling)setCancelTarget(null)}}>
+        <h3 id="fx21-cancel-title"><ShieldAlert size={22}/> Cancelar venda #{cancelTarget.number}</h3>
+        <p>Informe login e senha de um gerente ou administrador. A venda permanecerá no histórico.</p>
+        <label>Usuário autorizador<input autoFocus autoComplete="username" value={authorizerUsername} required
+          onChange={e=>setAuthorizerUsername(e.target.value)}/></label>
+        <label>Senha do autorizador<input type="password" autoComplete="off" value={authorizerPassword} required
+          onChange={e=>setAuthorizerPassword(e.target.value)}/></label>
+        <label>Motivo do cancelamento<textarea value={cancelReason} minLength={5} maxLength={500} required
+          onChange={e=>setCancelReason(e.target.value)}/></label>
+        {cancelTarget.external&&<div className="fx21-refund">
+          <b>Pix/cartão/outros: este programa NÃO devolve dinheiro automaticamente.</b>
+          <label>Referência do estorno já efetuado<input value={refundReference} required
+            onChange={e=>setRefundReference(e.target.value)}/></label>
+          <label className="fx21-check"><input type="checkbox" checked={externalRefundConfirmed}
+            onChange={e=>setExternalRefundConfirmed(e.target.checked)} required/>
+            Confirmo que o estorno foi realizado pelo banco/operadora.</label>
+        </div>}
+        <div className="fx21-cancel-actions">
+          <button type="button" onClick={()=>setCancelTarget(null)} disabled={cancelling}>Voltar</button>
+          <button type="submit" className="fx21-danger" disabled={cancelling || (cancelTarget.external&&!externalRefundConfirmed)}>
+            {cancelling?'Processando...':'Confirmar cancelamento'}</button>
+        </div>
+      </form>
+    </div>}
   </div>
 }

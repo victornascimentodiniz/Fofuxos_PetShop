@@ -36,3 +36,99 @@
 :is(.supplier-modal,.catalog-modal,.product-modal,.purchase-modal,.stock-modal,.conversion-modal,.finance-modal,.fx-report-filter-dialog){max-height:calc(100dvh - 30px)!important;}
 :is(.supplier-modal-body,.catalog-modal-body,.product-modal-body,.purchase-body,.finance-modal-body,.fx-report-dialog-body){min-height:0;overflow-y:auto;overscroll-behavior:contain;}
 @media(max-height:610px){.fx-dialog-overlay .fx-permission-modal > .overflow-y-auto{padding-block:12px;}}
+
+/* Popups portados diretamente para document.body: cobrem inclusive sidebar e topo. */
+.fx-global-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147482000 !important;
+  background-color: rgba(10, 18, 31, 0.60) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
+}
+.product-modal-overlay,
+.catalog-modal-overlay {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+
+/* FOFUXOS_FIX_PRODUCT_DARK_V1_1_BEGIN
+   Ajuste de contraste dos formularios de Produto montados em document.body.
+   Nao depende de .products-page nem altera o tema claro. */
+
+/* O modal e portado para document.body, fora da pagina Produtos.
+   Estes campos precisam manter suas dimensoes mesmo sem .products-page. */
+.product-modal .product-field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 13px;
+  border: 1px solid #dce2e9;
+  border-radius: 9px;
+  background-color: #fafbfc;
+  color: #20252b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  outline: none;
+}
+.product-modal .product-field textarea { min-height: 80px; line-height: 1.6; resize: vertical; }
+.product-modal .product-field :is(input,select,textarea):disabled { background-color: #f1f5f9; color: #64748b; }
+.product-modal .product-money-input input { padding-left: 38px; }
+.product-modal .product-sale-option {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  padding: 17px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background-color: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+.product-modal .product-sale-option.selected { border-color: #ad4679; background-color: #fdf2f8; color: #ad4679; }
+.product-modal .product-checkbox input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; margin: 2px 0 0; accent-color: #ad4679; }
+
+/* Tema escuro: regras diretas funcionam mesmo com portal no body.
+   !important e usado para neutralizar estilos legados de fundo branco. */
+html.dark .product-modal {
+  background-color: #1d2b3b !important;
+  color: #f3f7fd !important;
+  border-color: #3c5066 !important;
+}
+html.dark .product-modal :is(.product-modal-header,.product-modal-footer) {
+  background-color: #1d2b3b !important;
+  color: #f3f7fd !important;
+  border-color: #3c5066 !important;
+}
+html.dark .product-modal .product-modal-body { background-color: #172534 !important; color: #f3f7fd !important; }
+html.dark .product-modal .product-form-section {
+  background-color: #1d2b3b !important;
+  color: #f3f7fd !important;
+  border-color: #3c5066 !important;
+}
+html.dark .product-modal :is(.product-section-title h3,.product-field,.product-sale-option strong,.product-checkbox strong) { color: #f3f7fd !important; }
+html.dark .product-modal :is(.product-section-title p,.product-modal-heading p,.product-sale-option small,.product-checkbox span,.product-help,.product-modal-footer > span) { color: #c2d0de !important; }
+html.dark .product-modal .product-field :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background-color: #26384b !important;
+  color: #f3f7fd !important;
+  border-color: #3c5066 !important;
+  color-scheme: dark;
+}
+html.dark .product-modal .product-field :is(input,select,textarea):disabled { background-color: #203044 !important; color: #aebcd0 !important; }
+html.dark .product-modal .product-field :is(input,textarea)::placeholder { color: #b3c3d4 !important; opacity: 1; }
+html.dark .product-modal .product-sale-option { background-color: #26384b !important; color: #c2d0de !important; border-color: #3c5066 !important; }
+html.dark .product-modal .product-sale-option.selected { background-color: #4a3046 !important; color: #ffd3e9 !important; border-color: #b76e96 !important; }
+html.dark .product-modal .product-checkbox { background-color: #26384b !important; border-color: #3c5066 !important; }
+html.dark .product-modal .product-profit-card { background-color: #203d3a !important; border-color: #456a61 !important; }
+html.dark .product-modal .product-profit-card span { color: #c2d0de !important; }
+html.dark .product-modal .product-profit-card strong { color: #a7efcf !important; }
+html.dark .product-modal .product-profit-card .product-negative { color: #ffb4bf !important; }
+html.dark .product-modal .product-help { color: #c2d0de !important; }
+/* FOFUXOS_FIX_PRODUCT_DARK_V1_1_END */
+

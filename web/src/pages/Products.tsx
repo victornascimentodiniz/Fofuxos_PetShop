@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 
 import {
   useCallback,
@@ -788,7 +789,7 @@ export default function Products() {
 
                     <td>
                       <strong className="product-price">
-                        {product.isService ? <span title="Configure os preços na Montagem de serviços" style={{ color: '#ad4679' }}>Por porte / espécie</span> : money(product.salePrice)}
+                        {product.isService ? <span title="Configure os preços na Montagem de serviços" style={{ color: '#ad4679' }}>Por porte / espécie</span> : product.usageType === 'INTERNAL' ? <span style={{color:'#ad4679'}}>Uso interno</span> : money(product.salePrice)}
                       </strong>
                     </td>
 
@@ -957,7 +958,7 @@ export default function Products() {
 
       {/* FORMULARIO */}
 
-      {modalOpen && (
+      {modalOpen && createPortal(
         <ProductForm
           product={editingProduct}
           options={options}
@@ -965,13 +966,14 @@ export default function Products() {
           canChangePrice={canChangePrice}
           onClose={closeForm}
           onSave={saveProduct}
-        />
+        />,
+        document.body,
       )}
 
       {/* CONFIRMACAO DE STATUS */}
 
-      {statusTarget && (
-        <div className="catalog-modal-overlay">
+      {statusTarget && createPortal(
+        <div className="catalog-modal-overlay products-page">
 
           <section
             className="catalog-modal"
@@ -1084,7 +1086,8 @@ export default function Products() {
 
           </section>
 
-        </div>
+        </div>,
+        document.body,
       )}
 
     </div>

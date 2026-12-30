@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, BathVisitStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SuppliesService } from '../supplies/supplies.service';
 
 export interface VisitDto {
   petId: string;
@@ -53,7 +54,7 @@ const activeTransitions: Record<BathVisitStatus, BathVisitStatus[]> = {
 
 @Injectable()
 export class BathService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly supplies: SuppliesService) {}
 
   private async currentCash(terminalCode: string, userId?: string) {
     if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(terminalCode || '')) throw new BadRequestException('Terminal de caixa inválido.');
@@ -246,7 +247,7 @@ export class BathService {
         throw new BadRequestException('Cada serviço selecionado precisa estar vinculado a um produto diferente.');
       }
       const visit = await tx.bathVisit.create({ data: { petId: data.petId, bayId: data.bayId || null,
-        cashSessionId: session.id, fulfillmentMode: data.fulfillmentMode ?? 'PICKUP',
+        cashSessionId: session.id, sizeAtService: size, fulfillmentMode: data.fulfillmentMode ?? 'PICKUP',
         bath: data.bath ?? true, grooming: data.grooming ?? false, nails: data.nails ?? false, perfume: data.perfume ?? false,
         ears: data.ears ?? false, hydration: data.hydration ?? false, notes: data.notes?.trim() || null, createdById: userId,
         lines: { create: lines } } });
@@ -287,6 +288,7 @@ export class BathService {
       for (const product of products) {
         if (!product.active || product.controlStock || product.unit !== 'UN' || product.saleType !== 'UNIT') throw new BadRequestException('Serviço indisponível na tabela de preços.');
       }
+      await tx.bathVisit.update({ where: { id }, data: { sizeAtService: size } });
       await tx.bathVisitLine.createMany({ data: keys.map((key, i) => ({ visitId: id, productId: products[i].id, name: products[i].name, serviceKey: key, unitPrice: byKey.get(key)!.unitPrice })) });
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_VISIT_PRICED', entity: 'BathVisit', entityId: id, description: `Preços registrados para atendimento existente, porte ${size}.` } });
       return tx.bathVisit.findUniqueOrThrow({ where: { id }, include: { lines: true } });
@@ -308,6 +310,9 @@ export class BathService {
       if (data.bayId && occupied.includes(data.status)) {
         const bay = await tx.bathBay.findFirst({ where: { id: data.bayId, active: true } });
         if (!bay) throw new NotFoundException('Baia indisponível.');
+      }
+      if (isStatusChange && data.status === "READY" && previous.status === "IN_PROGRESS") {
+        await this.supplies.consumeAutomatically(tx, previous, userId, ipAddress);
       }
       const saved = await tx.bathVisit.update({ where: { id }, data: { status: data.status,
         ...(data.bayId !== undefined ? { bayId: data.bayId } : {}),
@@ -344,7 +349,7 @@ export class BathService {
         data: { currentStock: { decrement } } });
       if (changed.count !== 1) throw new ConflictException('Saldo alterado por outro operador. Tente novamente.');
       const consumption = await tx.bathConsumption.create({ data: { requestKey: data.requestKey, visitId: id,
-        productId: p.id, userId, quantityMl: amount, stockQuantity: decrement, unitCost: p.costPrice } });
+        productId: p.id, userId, quantityMl: amount, stockQuantity: decrement, unitCost: p.costPrice, source: "MANUAL" } });
       await tx.stockMovement.create({ data: { productId: p.id, userId, type: 'EXIT', quantity: decrement.neg(),
         previousStock: p.currentStock, newStock: p.currentStock.minus(decrement), unitCost: p.costPrice,
         operationId: consumption.id, reason: 'Consumo em banho e tosa', observations: `Atendimento ${id}; ${amount.toString()} mL de ${p.name}` } });

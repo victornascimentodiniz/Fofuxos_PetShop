@@ -739,3 +739,147 @@
     animation: none;
   }
 }
+
+/* FOFUXOS_PRECOS_PRODUTO_V1_2
+   O modal e montado em document.body. Mantem R$ separado do numero,
+   independentemente do tema claro/escuro e do CSS anterior. */
+.product-modal .product-money-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.product-modal .product-money-input > span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.product-modal .product-field .product-money-input > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-left: 54px !important;
+  padding-inline-start: 54px !important;
+  text-indent: 0 !important;
+}
+html.dark .product-modal .product-money-input > span {
+  color: #c8d6e7;
+}
+/* FIM_FOFUXOS_PRECOS_PRODUTO_V1_2 */
+
+/* FOFUXOS_UI_MODAL_BUTTONS_V1_3_BEGIN
+   Corrige botoes de modais montados via React Portal.
+   Anteriormente .catalog-button dependia do ancestral .catalog-page.
+   Exclusivamente nos modais de Produtos e de confirmacao. */
+:is(.product-modal, .catalog-modal) .catalog-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-width: 128px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+:is(.product-modal, .catalog-modal) .catalog-button > svg {
+  display: block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-primary {
+  background: #ad4679;
+  color: #fff;
+  border-color: #ad4679;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-primary:hover:not(:disabled) {
+  background: #913960;
+  border-color: #913960;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-secondary {
+  background: #fff;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-danger {
+  background: #dc2626;
+  color: #fff;
+}
+:is(.product-modal, .catalog-modal) .catalog-button-success {
+  background: #218578;
+  color: #fff;
+}
+:is(.product-modal, .catalog-modal) .catalog-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+:is(.product-modal, .catalog-modal) .catalog-button:focus-visible {
+  outline: 2px solid #ad4679;
+  outline-offset: 3px;
+}
+/* Harmoniza o rodape sem alterar a altura e o scroll do formulario. */
+.product-modal .product-modal-footer > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.catalog-modal .catalog-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+html.dark :is(.product-modal, .catalog-modal) .catalog-button-secondary {
+  background: #26384b;
+  color: #e6eff8;
+  border-color: #496078;
+}
+html.dark :is(.product-modal, .catalog-modal) .catalog-button-secondary:hover:not(:disabled) {
+  background: #304961;
+}
+@media (max-width: 700px) {
+  .product-modal .product-modal-footer {
+    padding: 12px 16px;
+  }
+  .product-modal .product-modal-footer > div {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .product-modal .product-modal-footer .catalog-button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .catalog-modal .catalog-modal-footer .catalog-button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+/* FOFUXOS_UI_MODAL_BUTTONS_V1_3_END */

@@ -1,5 +1,6 @@
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   Menu,
@@ -20,6 +21,8 @@ import { useAuth } from '../../hooks/useAuth'
 
 import { roleLabels } from '../../types/auth'
 
+import './logout-confirm.css'
+
 interface HeaderProps {
   onMenuClick: () => void
 }
@@ -34,6 +37,46 @@ export default function Header({
 
   const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false)
+  const cancelLogoutRef = useRef<HTMLButtonElement>(null)
+  const logoutTriggerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!confirmLogoutOpen) return
+
+    cancelLogoutRef.current?.focus()
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !leaving) {
+        event.preventDefault()
+        setConfirmLogoutOpen(false)
+        setError('')
+        logoutTriggerRef.current?.focus()
+      }
+      if (event.key === 'Tab') {
+        const cancelButton = cancelLogoutRef.current
+        const confirmButton = document.getElementById('fx-logout-confirm-button')
+        if (!cancelButton || !confirmButton) return
+        if (event.shiftKey && document.activeElement === cancelButton) {
+          event.preventDefault()
+          confirmButton.focus()
+        } else if (!event.shiftKey && document.activeElement === confirmButton) {
+          event.preventDefault()
+          cancelButton.focus()
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [confirmLogoutOpen, leaving])
+
+  function closeLogoutConfirmation() {
+    if (leaving) return
+    setConfirmLogoutOpen(false)
+    setError('')
+    logoutTriggerRef.current?.focus()
+  }
 
   const currentPage = navigation
     .flatMap((group) => group.items)
@@ -57,6 +100,7 @@ export default function Header({
     try {
       await logout()
 
+      setConfirmLogoutOpen(false)
       navigate('/login', { replace: true })
     } catch {
       setError(
@@ -68,6 +112,7 @@ export default function Header({
   }
 
   return (
+    <>
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
 
       <div className="flex h-20 items-center justify-between gap-4 px-4 md:px-7">
@@ -135,8 +180,12 @@ export default function Header({
           <div className="h-9 w-px bg-gray-200" />
 
           <button
+            ref={logoutTriggerRef}
             type="button"
-            onClick={() => void handleLogout()}
+            onClick={() => {
+              setError('')
+              setConfirmLogoutOpen(true)
+            }}
             disabled={leaving}
             title="Sair do sistema"
             aria-label="Sair do sistema"
@@ -162,15 +211,65 @@ export default function Header({
 
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="bg-red-50 px-4 py-2 text-right text-xs text-red-600"
-        >
-          {error}
-        </p>
-      )}
-
     </header>
+
+    {confirmLogoutOpen && createPortal(
+      <div
+        className="fx-logout-overlay"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            closeLogoutConfirmation()
+          }
+        }}
+      >
+        <div
+          className="fx-logout-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="fx-logout-title"
+          aria-describedby="fx-logout-description"
+        >
+          <div className="fx-logout-icon" aria-hidden="true">
+            <LogOut size={24} />
+          </div>
+
+          <h2 id="fx-logout-title">Sair do Fofuxos?</h2>
+          <p id="fx-logout-description">
+            Tem certeza de que deseja sair do sistema?
+            Você precisará entrar novamente para continuar.
+          </p>
+
+          {error && (
+            <p className="fx-logout-error" role="alert">{error}</p>
+          )}
+
+          <div className="fx-logout-actions">
+            <button
+              ref={cancelLogoutRef}
+              className="fx-logout-cancel"
+              type="button"
+              disabled={leaving}
+              onClick={closeLogoutConfirmation}
+            >
+              Cancelar
+            </button>
+            <button
+              id="fx-logout-confirm-button"
+              className="fx-logout-confirm"
+              type="button"
+              disabled={leaving}
+              onClick={() => void handleLogout()}
+            >
+              {leaving
+                ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />
+                : <LogOut size={18} aria-hidden="true" />}
+              <span>{leaving ? 'Saindo...' : 'Sim, sair'}</span>
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body
+    )}
+    </>
   )
 }

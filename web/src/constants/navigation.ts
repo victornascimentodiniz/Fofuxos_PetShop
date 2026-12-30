@@ -8,6 +8,7 @@ import {
   Grid2X2,
   Tag,
   Warehouse,
+  Droplets,
   Truck,
   Building2,
   Users,
@@ -130,6 +131,7 @@ export const navigation: NavigationGroup[] = [
         icon: Warehouse,
         permission: 'stock.view',
       },
+      { label: 'Controle de insumos', path: '/insumos', icon: Droplets, permission: 'products.cost' },
       {
         label: 'Compras',
         path: '/compras',

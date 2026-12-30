@@ -267,6 +267,7 @@ export class CashService {
   private async detailedReport(session: Session, page: number) {
     const limit = 25;
     const where: Prisma.SaleWhereInput = { cashSessionId: session.id, status: 'COMPLETED' };
+    const allSales: Prisma.SaleWhereInput = { cashSessionId: session.id };
     const [totals, payments, sales, count, movements, movementCount] = await Promise.all([
       this.prisma.sale.aggregate({ where, _sum: { totalAmount: true }, _count: { _all: true } }),
       this.prisma.salePayment.groupBy({
@@ -275,7 +276,7 @@ export class CashService {
         _sum: { amount: true },
       }),
       this.prisma.sale.findMany({
-        where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
+        where: allSales, orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
         select: {
           id: true, number: true, createdAt: true, status: true, subtotal: true,
           discountAmount: true, totalAmount: true, notes: true,
@@ -288,7 +289,7 @@ export class CashService {
           payments: { select: { method: true, amount: true, receivedAmount: true, changeAmount: true, reference: true } },
         },
       }),
-      this.prisma.sale.count({ where }),
+      this.prisma.sale.count({ where: allSales }),
       this.prisma.cashMovement.findMany({
         where: { cashSessionId: session.id }, orderBy: { createdAt: 'desc' }, take: 100,
         select: { id: true, createdAt: true, type: true, amount: true, reason: true,

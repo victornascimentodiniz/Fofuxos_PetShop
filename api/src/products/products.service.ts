@@ -14,6 +14,7 @@ import { Prisma } from '../generated/prisma/client';
 import {
   ProductUnit,
   ProductSaleType,
+  ProductUsageType,
 } from '../generated/prisma/enums';
 
 import type {
@@ -38,6 +39,8 @@ const PRODUCT_SELECT = {
 
   unit: true,
   saleType: true,
+  usageType: true,
+  packageVolumeMl: true,
 
   costPrice: true,
   salePrice: true,
@@ -144,11 +147,13 @@ export class ProductsService {
       currentStock,
       minStock,
       maxStock,
+      packageVolumeMl,
       ...data
     } = product;
 
     const response = {
       ...data,
+      packageVolumeMl: packageVolumeMl?.toFixed(3) ?? null,
 
       formattedCode: String(
         product.code,
@@ -295,6 +300,7 @@ export class ProductsService {
     costPrice: Prisma.Decimal;
     minStock: Prisma.Decimal;
     maxStock: Prisma.Decimal | null;
+    usageType: ProductUsageType;
   }) {
     const {
       unit,
@@ -304,10 +310,18 @@ export class ProductsService {
       costPrice,
       minStock,
       maxStock,
+      usageType,
     } = data;
 
+    if (usageType === ProductUsageType.INTERNAL && (isService || (unit !== ProductUnit.L && unit !== ProductUnit.ML))) {
+      throw new BadRequestException("Insumo interno deve utilizar L ou ML, com estoque e sem cadastro como servico.");
+    }
+    if (usageType === ProductUsageType.INTERNAL && !salePrice.isZero()) {
+      throw new BadRequestException("Insumos internos nao possuem preco de venda.");
+    }
+
     if (
-      saleType === ProductSaleType.UNIT &&
+      usageType !== ProductUsageType.INTERNAL && saleType === ProductSaleType.UNIT &&
       unit !== ProductUnit.UN
     ) {
       throw new BadRequestException(
@@ -316,7 +330,7 @@ export class ProductsService {
     }
 
     if (
-      saleType === ProductSaleType.WEIGHT &&
+      usageType !== ProductUsageType.INTERNAL && saleType === ProductSaleType.WEIGHT &&
       unit !== ProductUnit.KG
     ) {
       throw new BadRequestException(
@@ -324,12 +338,15 @@ export class ProductsService {
       );
     }
 
-    if (salePrice.lt(0) || (!isService && salePrice.isZero())) {
+    if (salePrice.lt(0) || (usageType === ProductUsageType.RETAIL && !isService && salePrice.isZero())) {
       throw new BadRequestException(
         'Produtos devem ter preço maior que zero. Para serviços, o valor pode ser definido por porte.',
       );
     }
 
+    if (usageType === ProductUsageType.INTERNAL && saleType !== ProductSaleType.UNIT) {
+      throw new BadRequestException("Insumos internos usam estoque por L ou ML.");
+    }
     if (costPrice.lt(0)) {
       throw new BadRequestException(
         'O preço de custo não pode ser negativo.',
@@ -351,7 +368,7 @@ export class ProductsService {
       );
     }
 
-    if (saleType === ProductSaleType.UNIT) {
+    if (usageType !== ProductUsageType.INTERNAL && saleType === ProductSaleType.UNIT) {
       if (
         !minStock.isInteger() ||
         (
@@ -692,7 +709,8 @@ export class ProductsService {
       );
     }
 
-    if (dto.salePrice === undefined && !dto.isService) {
+    const usageType = dto.usageType ?? ProductUsageType.RETAIL;
+    if (dto.salePrice === undefined && !dto.isService && usageType !== ProductUsageType.INTERNAL) {
       throw new BadRequestException(
         'Informe o preço de venda.',
       );
@@ -711,7 +729,7 @@ export class ProductsService {
     );
 
     const salePrice = new Prisma.Decimal(
-      dto.salePrice ?? '0',
+      usageType === ProductUsageType.INTERNAL ? '0' : (dto.salePrice ?? '0'),
     );
 
     const minStock = new Prisma.Decimal(
@@ -727,12 +745,17 @@ export class ProductsService {
       throw new BadRequestException('Serviços devem ser cadastrados por unidade.');
     }
 
+    if (usageType === ProductUsageType.INTERNAL && dto.controlStock === false) throw new BadRequestException("Insumos precisam de estoque ativo.");
+    if (usageType === ProductUsageType.INTERNAL && (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0))) {
+      throw new BadRequestException("Informe o volume da embalagem em mL.");
+    }
     this.validateProductRules({
       unit,
       saleType,
       costPrice,
       salePrice,
       isService: dto.isService ?? false,
+      usageType,
       minStock,
       maxStock,
     });
@@ -762,6 +785,8 @@ export class ProductsService {
 
                 unit,
                 saleType,
+                usageType,
+                packageVolumeMl: dto.packageVolumeMl ? new Prisma.Decimal(dto.packageVolumeMl) : null,
 
                 costPrice,
                 salePrice,
@@ -885,6 +910,10 @@ export class ProductsService {
             );
           }
 
+          const usageType = dto.usageType ?? current.usageType;
+          if (usageType !== current.usageType) {
+            throw new BadRequestException('O tipo de cadastro nao pode ser alterado. Cadastre um novo produto para uso interno.');
+          }
           const isService = dto.isService ?? current.isService;
           const controlStock = isService ? false : (dto.controlStock ?? current.controlStock);
           if (isService && (current.saleType !== ProductSaleType.UNIT || current.unit !== ProductUnit.UN)) {
@@ -906,7 +935,9 @@ export class ProductsService {
               : current.costPrice;
 
           const salePrice =
-            dto.salePrice !== undefined
+            usageType === ProductUsageType.INTERNAL
+              ? new Prisma.Decimal(0)
+              : dto.salePrice !== undefined
               ? new Prisma.Decimal(dto.salePrice)
               : current.salePrice;
 
@@ -922,12 +953,18 @@ export class ProductsService {
                 : new Prisma.Decimal(dto.maxStock)
               : current.maxStock;
 
+          if (usageType === ProductUsageType.INTERNAL && !controlStock) throw new BadRequestException("Insumos precisam de estoque ativo.");
+          if (usageType === ProductUsageType.INTERNAL && dto.packageVolumeMl !== undefined &&
+              (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0))) {
+            throw new BadRequestException("Volume da embalagem deve ser maior que zero.");
+          }
           this.validateProductRules({
             unit,
             saleType,
             costPrice,
             salePrice,
             isService,
+            usageType,
             minStock,
             maxStock,
           });
@@ -966,6 +1003,8 @@ export class ProductsService {
 
                 costPrice,
                 salePrice,
+                usageType,
+                packageVolumeMl: dto.packageVolumeMl !== undefined ? (dto.packageVolumeMl ? new Prisma.Decimal(dto.packageVolumeMl) : null) : current.packageVolumeMl,
 
                 isService,
                 controlStock,

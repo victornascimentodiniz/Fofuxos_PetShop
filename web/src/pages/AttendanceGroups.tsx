@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Check,
@@ -82,7 +83,7 @@ export default function AttendanceGroups() {
       </article>)}
       {!groups.length&&<div className="col-span-full rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center"><Layers3 className="mx-auto mb-3 text-[#AD4679]" size={32}/><p>Nenhum grupo cadastrado. Comece criando Brinquedos, Rações ou Petiscos.</p></div>}
     </section>}
-    {editing!==null&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/60 p-3" role="presentation">
+    {editing!==null&&createPortal(<div className="fixed inset-0 z-50 fx-global-modal-overlay flex items-center justify-center bg-gray-950/60 p-3" role="presentation">
       <div role="dialog" aria-modal="true" aria-label="Editar grupo" className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b p-5"><div><h2 className="text-xl font-bold">{editing==='new'?'Novo grupo':'Editar grupo'}</h2><p className="text-sm text-gray-500">A alteração será exibida no PDV após atualizar os grupos.</p></div><button aria-label="Fechar" onClick={()=>setEditing(null)}><X size={23}/></button></header>
         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
@@ -101,6 +102,6 @@ export default function AttendanceGroups() {
         </div>
         <footer className="flex justify-end gap-2 border-t p-4"><button className="rounded-xl border px-5 py-3 text-sm" disabled={saving} onClick={()=>setEditing(null)}>Cancelar</button><button className="rounded-xl bg-[#AD4679] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60" disabled={saving} onClick={()=>void save()}>{saving?'Salvando...':'Salvar grupo'}</button></footer>
       </div>
-    </div>}
+    </div>, document.body)}
   </div>
 }

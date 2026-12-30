@@ -1,5 +1,6 @@
 
 import { Module } from '@nestjs/common';
+import { SuppliesModule } from './supplies/supplies.module';
 import { ConfigModule } from '@nestjs/config';
 
 import { AppController } from './app.controller';
@@ -111,6 +112,7 @@ import { BathModule } from './bath/bath.module';
     FinanceModule,
     AuditModule,
     BathModule,
+    SuppliesModule,
   ],
 
   controllers: [

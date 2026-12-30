@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
+import * as argon2 from 'argon2';
+import { CancelSaleDto } from './dto/cancel-sale.dto';
 import { CashMovementType, CashSessionStatus, ProductSaleType, ProductUnit, SalePaymentMethod, StockMovementType } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSaleDto, SalePaymentDto } from './dto/sale.dto';
@@ -14,6 +16,9 @@ const ROUND = D.ROUND_HALF_UP;
 
 const SALE_SELECT = {
   id: true, number: true, clientRequestId: true, operationId: true,
+  cancelledAt: true, cancellationReason: true, refundReference: true,
+  cancelledBy: { select: { id: true, name: true } },
+  cancellationApprovedBy: { select: { id: true, name: true } },
   cashSessionId: true, operatorId: true, bathVisit: { select: { id: true, lines: { select: { productId: true } }, deliveryOrder: { select: { id: true, items: { select: { productId: true, quantity: true } } } } } }, status: true, subtotal: true,
   discountAmount: true, totalAmount: true, notes: true, createdAt: true,
   cashSession: { select: { terminalCode: true } },
@@ -106,7 +111,7 @@ export class SalesService {
     const term = search?.trim().slice(0, 150) || '';
     const where: Prisma.ProductWhereInput = {
       active: true,
-      salePrice: { gt: 0 },
+      salePrice: { gt: 0 }, usageType: 'RETAIL',
       ...(term ? { OR: [
         { name: { contains: term, mode: 'insensitive' } },
         { barcode: { contains: term } },
@@ -193,13 +198,14 @@ export class SalesService {
           const ids = checkoutItems.map((i) => i.productId);
           const products = await tx.product.findMany({ where: { id: { in: ids } }, select: {
             id: true, name: true, active: true, unit: true, saleType: true,
-            salePrice: true, controlStock: true, isService: true, currentStock: true, costPrice: true,
+            salePrice: true, usageType: true, controlStock: true, isService: true, currentStock: true, costPrice: true,
           } });
           const byId = new Map(products.map((p) => [p.id, p]));
 
           const items = checkoutItems.map((input) => {
             const p = byId.get(input.productId);
             if (!p || !p.active) throw new BadRequestException('Produto inexistente ou inativo.');
+            if (p.usageType === 'INTERNAL') throw new BadRequestException('Insumo de uso interno nao pode ser vendido.');
             const quantity = new D(input.quantity);
             if (!quantity.isFinite() || quantity.lte(0) || quantity.gt(MAX_QUANTITY) || quantity.decimalPlaces() > 3) throw new BadRequestException(`Quantidade inválida para ${p.name}.`);
             if ((p.unit === ProductUnit.UN || p.saleType === ProductSaleType.UNIT) && !quantity.isInteger()) throw new BadRequestException(`O produto ${p.name} exige quantidade inteira.`);
@@ -298,4 +304,96 @@ export class SalesService {
     }
     throw new ConflictException('Não foi possível concluir a venda.');
   }
+  /** Cancela sem apagar o historico. Credenciais de gerencia sao conferidas no servidor. */
+  async cancel(id: string, dto: CancelSaleDto, requestingUserId: string, ipAddress?: string) {
+    const username = dto.authorizerUsername?.trim().toLowerCase();
+    const reason = dto.reason?.trim();
+    if (!username || !dto.authorizerPassword || !reason || reason.length < 5 || reason.length > 500) {
+      throw new BadRequestException('Informe usuario, senha de autorizacao e motivo com no minimo 5 caracteres.');
+    }
+    const authorizer = await this.prisma.user.findUnique({
+      where: { username },
+      select: { id: true, active: true, passwordHash: true, mustChangePassword: true,
+        profile: { select: { code: true, active: true } } },
+    });
+    if (!authorizer || !authorizer.active || authorizer.mustChangePassword ||
+        !authorizer.profile?.active || !['ADMIN', 'MANAGER'].includes(authorizer.profile.code) ||
+        !(await argon2.verify(authorizer.passwordHash, dto.authorizerPassword))) {
+      throw new ForbiddenException('Autorizacao invalida. Informe as credenciais de gerente ou administrador.');
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const authorizerNow = await tx.user.findUnique({ where: { id: authorizer.id },
+            select: { active: true, mustChangePassword: true, passwordHash: true,
+              profile: { select: { code: true, active: true } } } });
+          if (!authorizerNow?.active || authorizerNow.mustChangePassword ||
+              authorizerNow.passwordHash !== authorizer.passwordHash || !authorizerNow.profile?.active ||
+              !['ADMIN', 'MANAGER'].includes(authorizerNow.profile.code)) {
+            throw new ForbiddenException('Credenciais do autorizador foram alteradas. Tente novamente.');
+          }
+          const sale = await tx.sale.findUnique({ where: { id },
+            include: { cashSession: true, payments: true, bathVisit: { include: { deliveryOrder: true } }, deliveryOrder: true } });
+          if (!sale) throw new NotFoundException('Venda nao encontrada.');
+          if (sale.status !== 'COMPLETED') throw new ConflictException('Esta venda ja foi cancelada.');
+          if (sale.cashSession.status !== 'OPEN') throw new ConflictException('Caixa ja fechado: solicite estorno pos-fechamento.');
+          if (sale.deliveryOrder || sale.bathVisit?.deliveryOrder) {
+            throw new ConflictException('Vendas de entregas exigem devolucao de entrega antes do cancelamento para evitar estoque incorreto.');
+          }
+          const hasExternal = sale.payments.some(p => p.method !== 'CASH');
+          if (hasExternal && (!dto.externalRefundConfirmed || !dto.refundReference?.trim())) {
+            throw new BadRequestException('Confirme o estorno no banco/operadora e informe a referencia. O sistema nao estorna pagamentos externos.');
+          }
+          const sessionLock = await tx.cashSession.updateMany({
+            where: { id: sale.cashSessionId, status: 'OPEN' }, data: { status: 'OPEN' },
+          });
+          if (sessionLock.count !== 1) throw new ConflictException('Caixa foi fechado durante o cancelamento.');
+          const updated = await tx.sale.updateMany({ where: { id, status: 'COMPLETED' }, data: {
+            status: 'CANCELLED', cancelledAt: new Date(), cancelledById: requestingUserId,
+            cancellationApprovedById: authorizer.id, cancellationReason: reason,
+            refundReference: hasExternal ? dto.refundReference?.trim() : null,
+          } });
+          if (updated.count !== 1) throw new ConflictException('Venda cancelada em outra operacao.');
+          const debits = await tx.stockMovement.findMany({
+            where: { operationId: sale.operationId, type: 'SALE', quantity: { lt: 0 } },
+          });
+          for (const movement of debits) {
+            const product = await tx.product.findUniqueOrThrow({ where: { id: movement.productId } });
+            const quantity = movement.quantity.neg();
+            const newStock = product.currentStock.plus(quantity);
+            const changed = await tx.product.updateMany({
+              where: { id: product.id, currentStock: product.currentStock },
+              data: { currentStock: { increment: quantity } },
+            });
+            if (changed.count !== 1) throw new ConflictException('Estoque alterado simultaneamente.');
+            await tx.stockMovement.create({ data: {
+              productId: product.id, userId: requestingUserId, type: 'ADJUSTMENT',
+              quantity, previousStock: product.currentStock, newStock,
+              unitCost: movement.unitCost, operationId: randomUUID(),
+              reason: `Estorno venda #${sale.number}`, observations: `Movimentacao original ${movement.id}`,
+            } });
+          }
+          for (const payment of sale.payments.filter(p => p.method === 'CASH')) {
+            await tx.cashMovement.create({ data: {
+              cashSessionId: sale.cashSessionId, userId: requestingUserId, type: 'CASH_REFUND',
+              amount: payment.amount, reason: `Cancelamento venda #${sale.number}`,
+              notes: reason, saleId: sale.id,
+            } });
+          }
+          await tx.auditLog.create({ data: {
+            userId: requestingUserId, action: 'POS_SALE_CANCELLED', entity: 'Sale',
+            entityId: sale.id, ipAddress,
+            description: `Venda #${sale.number} cancelada por ${requestingUserId}, autorizada por ${authorizer.id}. Motivo: ${reason}.` +
+              (hasExternal ? ` Referencia de estorno externo: ${dto.refundReference?.trim()}` : ''),
+          } });
+          return this.serialize(await tx.sale.findUniqueOrThrow({ where: { id }, select: SALE_SELECT }));
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034' && attempt < 2) continue;
+        throw error;
+      }
+    }
+    throw new ConflictException('Conflito ao cancelar venda.');
+  }
+
 }

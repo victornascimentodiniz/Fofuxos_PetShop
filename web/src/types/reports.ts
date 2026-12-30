@@ -8,6 +8,8 @@ export interface Sale {
   subtotal: string; discountAmount: string; totalAmount: string; notes: string | null;
   operator: Person; cashSession: { id: string; terminalCode: string; openedAt: string };
   items: SaleItem[]; payments: Payment[];
+  cancelledAt?: string|null; cancellationReason?: string|null; refundReference?: string|null;
+  cancelledBy?: Person|null; cancellationApprovedBy?: Person|null;
 }
 export interface CashSessionRow {
   id: string; terminalCode: string; status: 'OPEN'|'CLOSED'; openedAt: string; closedAt: string | null;

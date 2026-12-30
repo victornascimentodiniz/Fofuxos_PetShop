@@ -47,12 +47,14 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: Si
     const activeGroup = visibleNavigation.find(group => group.collapsible && group.items.some(
       item => location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(`${item.path}/`))
     ))
-    if (activeGroup) setExpanded(prev => ({ ...prev, [activeGroup.title]: true }))
+    // Accordion: ao trocar de modulo, recolhe todos os outros menus.
+    setExpanded(activeGroup ? { [activeGroup.title]: true } : {})
   }, [location.pathname, visibleNavigation])
 
   function toggleGroup(title: string) {
     if (collapsed && !mobileOpen) onToggle()
-    setExpanded(prev => ({ ...prev, [title]: !prev[title] }))
+    // Abre apenas uma secao por vez; clicar na aberta a recolhe.
+    setExpanded(prev => prev[title] ? {} : { [title]: true })
   }
 
   return (

@@ -1,0 +1,55 @@
+/* Confirmacao de saida Fofuxos — modal em portal, fora do cabecalho */
+.fx-logout-overlay {
+  position: fixed; inset: 0; z-index: 2147483500;
+  display: flex; justify-content: center; align-items: center;
+  overflow-y: auto; padding: 18px;
+  background: rgb(8 15 27 / 68%);
+  backdrop-filter: blur(5px);
+}
+.fx-logout-dialog {
+  box-sizing: border-box; width: min(100%, 430px); margin: auto; padding: 28px;
+  border: 1px solid #dfe5ec; border-radius: 20px;
+  background: #fff; color: #263349;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 28%); text-align: center;
+}
+.fx-logout-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 54px; height: 54px; border-radius: 16px;
+  background: #f8e8f0; color: #ad4679;
+}
+.fx-logout-dialog h2 {
+  margin: 15px 0 8px; color: inherit;
+  font-size: 22px; font-weight: 700; line-height: 1.3;
+}
+.fx-logout-dialog > p:not(.fx-logout-error) {
+  margin: 0; color: #627186; font-size: 14px; line-height: 1.6;
+}
+.fx-logout-actions {
+  display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;
+}
+.fx-logout-actions button {
+  box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; gap: 8px; min-width: 124px; min-height: 43px;
+  padding: 10px 16px; border: 1px solid transparent; border-radius: 11px;
+  font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap;
+}
+.fx-logout-actions button:disabled { opacity: .6; cursor: wait; }
+.fx-logout-actions .fx-logout-cancel {
+  background: transparent; border-color: #bfcbd8; color: #34425a;
+}
+.fx-logout-actions .fx-logout-cancel:hover:not(:disabled) { background: #f0f4f8; }
+.fx-logout-actions .fx-logout-confirm { background: #ad4679; color: #fff; }
+.fx-logout-actions .fx-logout-confirm:hover:not(:disabled) { background: #89345e; }
+.fx-logout-actions button:focus-visible { outline: 3px solid #32b5a5; outline-offset: 2px; }
+.fx-logout-error { color: #b91c1c; margin: 12px 0 0; font-size: 13px; }
+html.dark .fx-logout-dialog { background: #1b2939; color: #eff5fb; border-color: #405169; }
+html.dark .fx-logout-dialog > p:not(.fx-logout-error) { color: #bccad9; }
+html.dark .fx-logout-actions .fx-logout-cancel { color: #eff5fb; border-color: #52647c; }
+html.dark .fx-logout-actions .fx-logout-cancel:hover:not(:disabled) { background: #283b50; }
+html.dark .fx-logout-error { color: #fca5a5; }
+@media(max-width:430px) {
+  .fx-logout-overlay { padding: 12px; }
+  .fx-logout-dialog { padding: 22px 18px; }
+  .fx-logout-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .fx-logout-actions button { min-width: 0; }
+}

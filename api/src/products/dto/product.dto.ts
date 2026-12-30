@@ -16,6 +16,7 @@ import { Transform } from 'class-transformer';
 import {
   ProductUnit,
   ProductSaleType,
+  ProductUsageType,
 } from '../../generated/prisma/enums';
 
 export class ProductDto {
@@ -54,6 +55,16 @@ export class ProductDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsEnum(ProductSaleType)
   saleType?: ProductSaleType;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsEnum(ProductUsageType)
+  usageType?: ProductUsageType;
+
+  // Tamanho da embalagem em mL (ex.: 5000 para galao de 5 litros).
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{1,11}(\.\d{1,3})?$/)
+  packageVolumeMl?: string | null;
 
   // Até 10 dígitos inteiros e 4 decimais.
 
