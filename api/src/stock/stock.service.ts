@@ -10,6 +10,7 @@ const PRODUCTS_SELECT = {
   barcode: true,
   unit: true,
   saleType: true,
+  usageType: true,
   active: true,
   controlStock: true,
   currentStock: true,

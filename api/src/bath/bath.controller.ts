@@ -3,7 +3,7 @@ import { AuthGuard } from '../auth/guards/auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 import type { AuthenticatedRequest } from '../auth/auth.types';
-import { BathService, type ConsumptionDto, type VisitDto, type VisitStatusDto } from './bath.service';
+import { BathService, type ConsumptionDto, type VisitDto, type VisitStatusDto, type TransferBayDto } from './bath.service';
 import { BathDeliveryService } from './bath-delivery.service';
 
 @Controller('bath')
@@ -16,6 +16,9 @@ export class BathController {
 
   @Get('rates') @RequirePermissions('services.view')
   rates() { return this.bathService.rates(); }
+
+  @Get('service-options') @RequirePermissions('pos.access')
+  serviceOptions() { return this.bathService.serviceOptions(); }
 
   @Post('rates') @RequirePermissions('products.update', 'products.price')
   setRate(@Body() data: { serviceKey: string; size: string; productId: string }, @Req() req: AuthenticatedRequest) {
@@ -54,6 +57,11 @@ export class BathController {
   @Post('visits/:id/price') @RequirePermissions('pos.access')
   price(@Param('id', ParseUUIDPipe) id: string, @Body() data: { size?: string }, @Req() req: AuthenticatedRequest) {
     return this.bathService.priceExistingVisit(id, data?.size, req.user.id, req.ip);
+  }
+
+  @Post('visits/:id/transfer-bay') @RequirePermissions('pos.access')
+  transferBay(@Param('id', ParseUUIDPipe) id: string, @Body() data: TransferBayDto, @Req() req: AuthenticatedRequest) {
+    return this.bathService.transferBay(id, data, req.user.id, req.ip);
   }
 
   @Post('visits/:id/status') @RequirePermissions('pos.access')

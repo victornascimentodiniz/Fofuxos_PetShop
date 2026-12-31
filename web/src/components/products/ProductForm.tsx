@@ -1,5 +1,9 @@
 
 import { useState } from 'react'
+import { usePermissions } from '../../hooks/usePermissions'
+import { catalogService } from '../../services/catalog.service'
+import type { CatalogType } from '../../types/catalog'
+import ModalPortal from '../layout/ModalPortal'
 import type { FormEvent } from 'react'
 
 import {
@@ -16,12 +20,14 @@ import {
   Scale,
   Boxes,
   Scissors,
+  Plus,
 } from 'lucide-react'
 
 import type {
   Product,
   ProductInput,
   ProductOptions,
+  ProductOption,
   ProductSaleType,
 } from '../../types/product'
 
@@ -39,6 +45,7 @@ interface ProductFormProps {
   onClose: () => void
 
   onSave: (data: ProductInput) => Promise<void>
+  onCatalogCreated?: (type: CatalogType, item: ProductOption) => void
 }
 
 function decimal(value: string) {
@@ -59,8 +66,16 @@ export default function ProductForm({
   canChangePrice,
   onClose,
   onSave,
+  onCatalogCreated,
 }: ProductFormProps) {
   const editing = Boolean(product)
+  const { hasPermission } = usePermissions()
+  const [catalogType, setCatalogType] = useState<CatalogType | null>(null)
+  const [catalogName, setCatalogName] = useState('')
+  const [catalogDescription, setCatalogDescription] = useState('')
+  const [catalogSaving, setCatalogSaving] = useState(false)
+  const [catalogError, setCatalogError] = useState('')
+  const [created, setCreated] = useState<Record<CatalogType, ProductOption[]>>({ categories: [], brands: [] })
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -75,7 +90,7 @@ export default function ProductForm({
 
     saleType: product?.saleType ?? 'UNIT',
     usageType: product?.usageType ?? 'RETAIL',
-    supplyUnit: (product?.unit === 'ML' ? 'ML' : 'L') as 'L' | 'ML',
+    supplyUnit: (product?.unit === 'UN' ? 'UN' : product?.unit === 'ML' ? 'ML' : 'L') as 'UN' | 'L' | 'ML',
     packageVolumeMl: product?.packageVolumeMl ?? '5000',
     packageCost: product?.usageType === 'INTERNAL'
       ? (Number(product?.costPrice ?? 0) * (Number(product?.packageVolumeMl ?? 1000) / (product?.unit === 'L' ? 1000 : 1))).toFixed(2).replace('.', ',')
@@ -124,13 +139,41 @@ export default function ProductForm({
 
   const internal = form.usageType === 'INTERNAL'
   const weight = !internal && !form.isService && form.saleType === 'WEIGHT'
+  const liquidInternal = internal && form.supplyUnit !== 'UN'
+  const supplyUnitLabel = form.supplyUnit === 'UN' ? 'Unidade (UN)' : form.supplyUnit === 'L' ? 'Litros (L)' : 'Mililitros (ML)'
+  function orderedOptions(type: CatalogType) {
+    return [...new Map([...options[type], ...created[type]].map(item => [item.id, item])).values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }
+  function openCatalog(type: CatalogType) {
+    if (saving || catalogSaving || !hasPermission(`${type}.create`)) return
+    setCatalogType(type); setCatalogName(''); setCatalogDescription(''); setCatalogError('')
+  }
+  function closeCatalog() {
+    if (catalogSaving) return
+    setCatalogType(null); setCatalogError('')
+  }
+  async function saveCatalog() {
+    const type = catalogType
+    const name = catalogName.trim()
+    if (!type || saving || catalogSaving || !hasPermission(`${type}.create`)) return
+    if (name.length < 2 || name.length > 100) { setCatalogError('Informe um nome de 2 a 100 caracteres.'); return }
+    setCatalogSaving(true); setCatalogError('')
+    try {
+      const result = await catalogService.create(type, { name, description: catalogDescription.trim() || null })
+      const item = { id: result.id, name: result.name }
+      if (!item.id || !item.name) throw new Error('Resposta inválida do cadastro.')
+      setCreated(old => ({ ...old, [type]: [...old[type], item] }))
+      update(type === 'categories' ? 'categoryId' : 'brandId', item.id)
+      onCatalogCreated?.(type, item)
+      setCatalogType(null); setCatalogName(''); setCatalogDescription('')
+    } catch (err) { setCatalogError(getApiError(err)) }
+    finally { setCatalogSaving(false) }
+  }
 
   // Preserva categoria ou marca inativa
   // durante a edição de produtos inativos.
 
-  const categories = [
-    ...options.categories,
-  ]
+  const categories = orderedOptions('categories')
 
   if (
     product &&
@@ -144,7 +187,7 @@ export default function ProductForm({
     })
   }
 
-  const brands = [...options.brands]
+  const brands = orderedOptions('brands')
 
   if (
     product?.brand &&
@@ -163,7 +206,7 @@ export default function ProductForm({
   ) {
     event.preventDefault()
 
-    if (saving) return
+    if (saving || catalogSaving || catalogType) return
 
     setError('')
 
@@ -208,7 +251,11 @@ export default function ProductForm({
       return
     }
 
-    const stockPattern = internal || weight
+    if (liquidInternal && (!/^\d{1,11}(\.\d{1,3})?$/.test(decimal(form.packageVolumeMl)) || Number(decimal(form.packageVolumeMl)) <= 0)) {
+      setError('Informe o volume da embalagem em mililitros, maior que zero.'); return
+    }
+
+    const stockPattern = liquidInternal || weight
       ? /^\d{1,11}(\.\d{1,3})?$/
       : /^\d{1,11}(\.0{1,3})?$/
 
@@ -220,9 +267,9 @@ export default function ProductForm({
       )
     ) {
       setError(
-        weight
+        liquidInternal || weight
           ? 'Informe quantidades válidas com até três casas decimais.'
-          : 'Produtos vendidos por unidade exigem quantidades inteiras.',
+          : 'Produtos controlados por unidade exigem quantidades inteiras.',
       )
 
       return
@@ -252,7 +299,7 @@ export default function ProductForm({
 
       isService: form.isService,
       usageType: form.usageType,
-      packageVolumeMl: internal ? decimal(form.packageVolumeMl) : null,
+      packageVolumeMl: liquidInternal ? decimal(form.packageVolumeMl) : null,
       controlStock: form.isService ? false : internal ? true : form.controlStock,
 
       minStock: form.isService ? '0' : minStock,
@@ -275,10 +322,10 @@ export default function ProductForm({
     }
 
     if (canViewCost) {
-      if (internal) {
+      if (liquidInternal) {
         const volume = Number(decimal(form.packageVolumeMl))
         const price = Number(decimal(form.packageCost))
-        if (!Number.isFinite(volume) || volume <= 0 || !Number.isFinite(price) || price < 0) {
+        if (!Number.isFinite(volume) || volume <= 0 || !/^\d{1,10}(\.\d{1,4})?$/.test(decimal(form.packageCost)) || !Number.isFinite(price) || price < 0) {
           setError('Informe o volume da embalagem e o custo de compra validos.')
           return
         }
@@ -306,6 +353,7 @@ export default function ProductForm({
   }
 
   return (
+    <ModalPortal scope="products-page catalog-page" priority="child">
     <div className="product-modal-overlay products-page">
 
       <section
@@ -343,7 +391,7 @@ export default function ProductForm({
             type="button"
             className="product-icon-button"
             onClick={onClose}
-            disabled={saving}
+            disabled={saving || catalogSaving}
             aria-label="Fechar formulário"
           >
             <X size={23} />
@@ -432,10 +480,10 @@ export default function ProductForm({
                     />
                   </label>
 
-                  <label className="product-field">
-                    Categoria *
+                  <div className="product-field">
+                    <div className="product-catalog-heading"><label htmlFor="product-category-id">Categoria *</label>{hasPermission('categories.create') && <button type="button" className="product-catalog-add" disabled={catalogSaving || !!catalogType} onClick={()=>openCatalog('categories')}><Plus size={15}/> Nova categoria</button>}</div>
 
-                    <select
+                    <select id="product-category-id"
                       value={form.categoryId}
                       onChange={(event) =>
                         update(
@@ -458,12 +506,12 @@ export default function ProductForm({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
 
-                  <label className="product-field">
-                    Marca
+                  <div className="product-field">
+                    <div className="product-catalog-heading"><label htmlFor="product-brand-id">Marca</label>{hasPermission('brands.create') && <button type="button" className="product-catalog-add" disabled={catalogSaving || !!catalogType} onClick={()=>openCatalog('brands')}><Plus size={15}/> Nova marca</button>}</div>
 
-                    <select
+                    <select id="product-brand-id"
                       value={form.brandId}
                       onChange={(event) =>
                         update(
@@ -485,7 +533,19 @@ export default function ProductForm({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
+
+                  {catalogType && <section className="product-inline-catalog product-field-full" aria-label={catalogType==='categories'?'Nova categoria':'Nova marca'}>
+                    <div className="product-inline-heading"><strong>{catalogType==='categories'?'Cadastrar categoria':'Cadastrar marca'}</strong><button type="button" className="product-icon-button" aria-label="Cancelar cadastro rápido" disabled={catalogSaving} onClick={closeCatalog}><X size={18}/></button></div>
+                    {catalogError && <p className="catalog-alert catalog-alert-error" role="alert">{catalogError}</p>}
+                    <label className="product-field">Nome *
+                      <input autoFocus maxLength={100} value={catalogName} disabled={catalogSaving} placeholder={catalogType==='categories'?'Ex.: Acessórios':'Ex.: Marca do fabricante'} onChange={e=>setCatalogName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void saveCatalog()}}}/>
+                    </label>
+                    <label className="product-field">Descrição (opcional)
+                      <textarea rows={2} maxLength={1000} value={catalogDescription} disabled={catalogSaving} onChange={e=>setCatalogDescription(e.target.value)}/>
+                    </label>
+                    <div className="product-inline-actions"><button type="button" className="catalog-button catalog-button-secondary" disabled={catalogSaving} onClick={closeCatalog}>Cancelar</button><button type="button" className="catalog-button catalog-button-primary" disabled={catalogSaving||catalogName.trim().length<2} onClick={()=>void saveCatalog()}>{catalogSaving?<LoaderCircle size={17} className="catalog-spin"/>:<Check size={17}/>} {catalogSaving?'Salvando...':'Cadastrar e selecionar'}</button></div>
+                  </section>}
 
                   <label className="product-field product-field-full">
                     Descrição complementar
@@ -533,7 +593,7 @@ export default function ProductForm({
                   <button type="button" className={internal ? 'product-sale-option selected' : 'product-sale-option'}
                     aria-pressed={internal} disabled={saving || (editing && product?.usageType !== 'INTERNAL')}
                     onClick={() => setForm(current => ({...current, usageType: 'INTERNAL', isService: false, controlStock: true, saleType: 'UNIT', salePrice: '0,00'}))}>
-                    <Warehouse size={24}/><div><strong>Insumo interno</strong><small>Shampoo, condicionador, perfume. Sem preco de venda.</small></div>
+                    <Warehouse size={24}/><div><strong>Insumo interno</strong><small>Shampoo, acessórios e materiais de uso interno. Sem preço de venda.</small></div>
                   </button>
                 </div>
                 {form.isService && <div className="product-help"><Info size={16}/>
@@ -543,29 +603,30 @@ export default function ProductForm({
 
               {internal && <section className="product-form-section">
                 <div className="product-section-title"><Warehouse size={21}/><div>
-                  <h3>Insumo de uso interno</h3><p>Sem preco de venda. O custo entra no relatorio operacional do banho.</p>
+                  <h3>Insumo de uso interno</h3><p>Sem preço de venda. Controle por unidade ou por volume.</p>
                 </div></div>
                 <div className="product-form-grid">
                   <label className="product-field">Unidade de estoque
                     <select value={form.supplyUnit} disabled={editing || saving}
-                      onChange={e => update('supplyUnit', e.target.value as 'L' | 'ML')}>
+                      onChange={e => update('supplyUnit', e.target.value as 'UN' | 'L' | 'ML')}>
+                      <option value="UN">Unidade (UN)</option>
                       <option value="L">Litros (L)</option><option value="ML">Mililitros (ML)</option>
                     </select>
                   </label>
-                  <label className="product-field">Volume da embalagem (mL)
+                  {liquidInternal && <label className="product-field">Volume da embalagem (mL)
                     <input value={form.packageVolumeMl} inputMode="decimal"
                       onFocus={e => e.currentTarget.select()}
                       onChange={e => update('packageVolumeMl', e.target.value)} placeholder="5000"/>
-                  </label>
-                  {canViewCost && <label className="product-field">Custo de compra da embalagem (R$)
+                  </label>}
+                  {canViewCost && <label className="product-field">{liquidInternal?'Custo de compra da embalagem (R$)':'Custo por unidade (R$)'}
                     <div className="product-money-input"><span>R$</span>
-                      <input value={form.packageCost} inputMode="decimal"
+                      <input value={liquidInternal?form.packageCost:form.costPrice} inputMode="decimal"
                         onFocus={e => e.currentTarget.select()}
-                        onChange={e => update('packageCost', e.target.value)}/></div>
+                        onChange={e => update(liquidInternal?'packageCost':'costPrice', e.target.value)}/></div>
                   </label>}
                 </div>
                 <div className="product-help"><Info size={16}/>
-                  Exemplo: galao de 5 L por R$ 150,00 = R$ 30,00 por litro. Registre a entrada de 5 L em Estoque ou Compras.
+                  {liquidInternal?'Exemplo: galão de 5 L por R$ 150,00 = R$ 30,00 por litro. Registre a entrada de 5 L em Estoque ou Compras.':'Registre a entrada e saída por peça em Estoque ou Compras. Este item não aparece no PDV nem utiliza baixa automática por volume.'}
                 </div>
               </section>}
               {/* COMERCIALIZACAO */}
@@ -799,7 +860,7 @@ export default function ProductForm({
                       Unidade de estoque
 
                       <input
-                        value={internal ? (form.supplyUnit === 'L' ? 'Litros (L)' : 'Mililitros (ML)') : weight ? 'Quilograma (KG)' : 'Unidade (UN)'}
+                        value={internal ? supplyUnitLabel : weight ? 'Quilograma (KG)' : 'Unidade (UN)'}
                         disabled
                         readOnly
                       />
@@ -917,7 +978,7 @@ export default function ProductForm({
               <button
                 type="button"
                 className="catalog-button catalog-button-secondary"
-                disabled={saving}
+                disabled={saving || catalogSaving}
                 onClick={onClose}
               >
                 Cancelar
@@ -927,7 +988,7 @@ export default function ProductForm({
                 type="submit"
                 className="catalog-button catalog-button-primary"
                 disabled={
-                  saving ||
+                  saving || catalogSaving || !!catalogType ||
                   (!editing && !canChangePrice)
                 }
               >
@@ -955,5 +1016,6 @@ export default function ProductForm({
       </section>
 
     </div>
+    </ModalPortal>
   )
 }

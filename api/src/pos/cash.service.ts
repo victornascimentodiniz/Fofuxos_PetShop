@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
-import { CashSessionStatus, CashMovementType } from '../generated/prisma/enums';
+import { CashSessionStatus, CashMovementType, CashShift } from '../generated/prisma/enums';
 import { CashMovementDto, CloseCashDto, OpenCashDto } from './dto/cash.dto';
+import { cashShiftLabel } from './cash-shift';
 
 const MAX_MONEY = new Prisma.Decimal('999999999999.99');
 
@@ -17,6 +18,8 @@ const SESSION_SELECT = {
   openedById: true,
   closedById: true,
   status: true,
+  shift: true,
+  defaultDriverName: true,
   openingAmount: true,
   closingDeclaredAmount: true,
   openedAt: true,
@@ -137,6 +140,16 @@ export class CashService {
   async open(dto: OpenCashDto, userId: string, ipAddress?: string) {
     const terminalCode = this.terminal(dto.terminalCode);
     const openingAmount = this.money(dto.openingAmount, true);
+    if (dto.shift !== CashShift.MORNING && dto.shift !== CashShift.AFTERNOON) {
+      throw new BadRequestException('Selecione o turno da manhã ou da tarde.');
+    }
+    if (dto.defaultDriverName != null && typeof dto.defaultDriverName !== 'string') {
+      throw new BadRequestException('Nome do entregador inválido.');
+    }
+    const defaultDriverName = dto.defaultDriverName?.trim() || null;
+    if (defaultDriverName && defaultDriverName.length > 120) {
+      throw new BadRequestException('Informe um entregador com até 120 caracteres.');
+    }
     return this.retrySerializable(() => this.prisma.$transaction(async (tx) => {
       const existing = await tx.cashSession.findFirst({
         where: { terminalCode, status: CashSessionStatus.OPEN }, select: { id: true },
@@ -144,7 +157,7 @@ export class CashService {
       if (existing) throw new ConflictException(`O terminal ${terminalCode} já possui um caixa aberto.`);
 
       const session = await tx.cashSession.create({
-        data: { terminalCode, openedById: userId, openingAmount, notes: dto.notes?.trim() || null },
+        data: { terminalCode, openedById: userId, openingAmount, shift: dto.shift, defaultDriverName, notes: dto.notes?.trim() || null },
         select: SESSION_SELECT,
       });
       // Restrição CHECK exige movimento positivo, portanto abertura zero não gera movimento.
@@ -156,7 +169,7 @@ export class CashService {
       }
       await tx.auditLog.create({ data: {
         userId, action: 'POS_CASH_OPEN', entity: 'CashSession', entityId: session.id,
-        description: `Caixa ${terminalCode} aberto com R$ ${openingAmount.toFixed(2)}.`, ipAddress,
+        description: `Caixa ${terminalCode} aberto com R$ ${openingAmount.toFixed(2)}. Turno: ${cashShiftLabel(dto.shift)}. Entregador padrão: ${defaultDriverName ?? 'não informado'}.`, ipAddress,
       } });
       return { ...this.serialize(session), summary: await this.summary(tx, session) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));

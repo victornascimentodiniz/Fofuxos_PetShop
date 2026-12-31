@@ -585,6 +585,12 @@ enum CashSessionStatus {
   CLOSED
 }
 
+// Turno escolhido no momento da abertura, independente do horário real.
+enum CashShift {
+  MORNING
+  AFTERNOON
+}
+
 enum CashMovementType {
   OPENING
   SUPPLY
@@ -617,6 +623,10 @@ model CashSession {
 
   status CashSessionStatus @default(OPEN)
 
+  // Nulos somente para caixas anteriores à implantação da funcionalidade.
+  shift CashShift?
+  defaultDriverName String? @map("default_driver_name") @db.VarChar(120)
+
   openingAmount         Decimal  @default(0) @map("opening_amount") @db.Decimal(14, 2)
   closingDeclaredAmount Decimal? @map("closing_declared_amount") @db.Decimal(14, 2)
 
@@ -632,6 +642,7 @@ model CashSession {
   bathVisits BathVisit[]
 
   @@index([terminalCode, status])
+  @@index([shift, openedAt])
   @@index([openedById, openedAt])
   @@index([status])
   @@map("cash_sessions")

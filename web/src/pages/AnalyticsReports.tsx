@@ -1,11 +1,13 @@
+import ModalPortal from '../components/layout/ModalPortal'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BarChart3, CalendarDays, Download, FileBarChart2, Filter, Printer, RefreshCw, Search, ShieldAlert, X } from 'lucide-react'
 import { getApiError } from '../services/management.service'
-import { brl, localDate, paymentLabel, rangeForDates } from '../services/reports.service'
+import { brl, localDate, paymentLabel, rangeForDates, cashShiftLabel } from '../services/reports.service'
 import { fetchAnalyticsReport, fetchReportOperators, reportGroups } from '../services/analytics-reports.service'
 import type { AnalyticsReport, Cell, ReportColumn, ReportKind } from '../services/analytics-reports.service'
+import type { CashShiftFilter } from '../types/reports'
 import '../styles/analytics-reports.css'
 
 const dateNow = () => localDate(new Date())
@@ -64,7 +66,7 @@ const exportCsv = (report: AnalyticsReport, from: string, to: string, mode: 'syn
 
 const allKinds = reportGroups.flatMap((group) => group.items.map((item) => item.kind))
 
-type FiltersDraft = { start: string; end: string; terminal: string; operatorId: string }
+type FiltersDraft = { start: string; end: string; terminal: string; operatorId: string; shift: CashShiftFilter }
 type ReportView = 'synthetic' | 'analytic'
 
 export default function AnalyticsReports() {
@@ -75,7 +77,8 @@ export default function AnalyticsReports() {
   const [end, setEnd] = useState(dateNow)
   const [terminal, setTerminal] = useState('')
   const [operatorId, setOperatorId] = useState('')
-  const [draft, setDraft] = useState<FiltersDraft>({ start: monthAgo(), end: dateNow(), terminal: '', operatorId: '' })
+  const [shift, setShift] = useState<CashShiftFilter>('')
+  const [draft, setDraft] = useState<FiltersDraft>({ start: monthAgo(), end: dateNow(), terminal: '', operatorId: '', shift: '' })
   const [view, setView] = useState<ReportView>('analytic')
   const [draftView, setDraftView] = useState<ReportView>('analytic')
   const [filterOpen, setFilterOpen] = useState(false)
@@ -90,7 +93,7 @@ export default function AnalyticsReports() {
 
   const valid = Boolean(start && end && start <= end &&
     new Date(`${end}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime() <= 366 * 86400000)
-  const filterKey = `${start}|${end}|${terminal}|${operatorId}|${kind}|${revision}`
+  const filterKey = `${start}|${end}|${terminal}|${operatorId}|${kind}|${kind==='cash'?shift:''}|${revision}`
 
   useEffect(() => {
     let active = true
@@ -99,7 +102,7 @@ export default function AnalyticsReports() {
     setLoading(true)
     setReport(null)
     setPage(1)
-    const params = { ...rangeForDates(start, end), terminal: terminal.trim() || undefined, operatorId: operatorId || undefined }
+    const params = { ...rangeForDates(start, end), terminal: terminal.trim() || undefined, operatorId: operatorId || undefined, ...(kind==='cash' && shift ? {shift} : {}) }
     fetchAnalyticsReport(kind, params)
       .then((value) => { if (active) setReport(value) })
       .catch((err) => { if (active) setError(getApiError(err)) })
@@ -125,7 +128,7 @@ export default function AnalyticsReports() {
   }, [filterOpen])
 
   function openFilters() {
-    setDraft({ start, end, terminal, operatorId })
+    setDraft({ start, end, terminal, operatorId, shift })
     setDraftView(view)
     setFilterError('')
     setFilterOpen(true)
@@ -142,6 +145,7 @@ export default function AnalyticsReports() {
     setEnd(draft.end)
     setTerminal(draft.terminal.trim())
     setOperatorId(draft.operatorId)
+    if(kind==='cash')setShift(draft.shift)
     setView(draftView)
     setRevision((value) => value + 1)
     setFilterOpen(false)
@@ -174,7 +178,7 @@ export default function AnalyticsReports() {
       <div className="fx-report-video-toolbar">
         <button type="button" className="fx-report-search-button" onClick={openFilters}><Search size={17} /> Pesquisar</button>
         <div className="fx-report-video-period"><CalendarDays size={15} /> {start.split('-').reverse().join('/')} a {end.split('-').reverse().join('/')}
-          {terminal ? ` · Caixa ${terminal.toUpperCase()}` : ' · Todos os caixas'}</div>
+          {terminal ? ` · Caixa ${terminal.toUpperCase()}` : ' · Todos os caixas'}{kind==='cash' ? ` · ${shift ? cashShiftLabel(shift) : 'Todos os turnos'}` : ''}</div>
         <div className="fx-report-actions">
           <button type="button" onClick={() => report && exportCsv(report, start, end, view)} disabled={!report || loading || !rows.length}><Download size={16}/> Exportar CSV</button>
           <button type="button" onClick={() => window.print()} disabled={!report || loading}><Printer size={16}/> Imprimir / PDF</button>
@@ -192,7 +196,7 @@ export default function AnalyticsReports() {
             <RefreshCw size={16} className={loading ? 'fx-spin' : ''} /> Atualizar
           </button>
         </div>
-        <div className="fx-report-period"><Filter size={15}/> Consulta somente de leitura · Período: {start.split('-').reverse().join('/')} a {end.split('-').reverse().join('/')}</div>
+        <div className="fx-report-period"><Filter size={15}/> Consulta somente de leitura · Período: {start.split('-').reverse().join('/')} a {end.split('-').reverse().join('/')}{kind==='cash' ? ` · Turno: ${shift?cashShiftLabel(shift):'Todos'}` : ''}</div>
 
         {error && <div className="fx-report-alert" role="alert"><ShieldAlert size={18} /> {error}</div>}
         {loading && <div className="fx-report-loading" role="status"><RefreshCw size={21} className="fx-spin"/> Consultando registros...</div>}
@@ -240,7 +244,7 @@ export default function AnalyticsReports() {
         </>}
       </section>
 
-      {filterOpen && <div className="fx-report-filter-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterOpen(false) }}>
+      {filterOpen && <ModalPortal scope="fx-reports fx-reports-sidebar-layout"><div className="fx-report-filter-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterOpen(false) }}>
         <form className="fx-report-filter-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-report-filter-title" onSubmit={applyFilters}>
           <div className="fx-report-dialog-header"><h2 id="fx-report-filter-title"><Filter size={19}/> Filtro — {reportOption?.title}</h2>
             <button type="button" aria-label="Fechar filtros" onClick={() => setFilterOpen(false)}><X size={19}/></button>
@@ -257,16 +261,17 @@ export default function AnalyticsReports() {
               <div className="fx-report-filter"><label htmlFor="rep-operator">Operador</label><select id="rep-operator" value={draft.operatorId} onChange={(event) => setDraft((prev) => ({...prev,operatorId:event.target.value}))}>
                 <option value="">Todos os operadores</option>{operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.name}</option>)}
               </select></div>
+              {kind==='cash'&&<div className="fx-report-filter"><label htmlFor="rep-shift">Turno do caixa</label><select id="rep-shift" value={draft.shift} onChange={event=>setDraft(prev=>({...prev,shift:event.target.value as CashShiftFilter}))}><option value="">Todos os turnos</option><option value="MORNING">Manhã</option><option value="AFTERNOON">Tarde</option><option value="UNSPECIFIED">Não informado (caixas antigos)</option></select></div>}
             </div>
             {filterError && <div className="fx-report-dialog-error" role="alert">{filterError}</div>}
             <p className="fx-report-dialog-tip">Os filtros usam vendas e movimentações reais registradas no PDV Desktop. Não há consultas fiscais.</p>
           </div>
           <div className="fx-report-dialog-footer">
-            <button type="button" onClick={() => { setDraft({start:monthAgo(),end:dateNow(),terminal:'',operatorId:''});setDraftView('analytic');setFilterError('') }}>Limpar filtros</button>
+            <button type="button" onClick={() => { setDraft({start:monthAgo(),end:dateNow(),terminal:'',operatorId:'',shift:''});setDraftView('analytic');setFilterError('') }}>Limpar filtros</button>
             <button type="submit" className="fx-report-search-button"><Search size={17}/> Pesquisar</button>
           </div>
         </form>
-      </div>}
+      </div></ModalPortal>}
     </main>
   )
 }

@@ -883,3 +883,18 @@ html.dark :is(.product-modal, .catalog-modal) .catalog-button-secondary:hover:no
   }
 }
 /* FOFUXOS_UI_MODAL_BUTTONS_V1_3_END */
+
+/* Cadastro rápido de categoria e marca, sem sair do produto. */
+.product-modal .product-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:25px;flex-wrap:wrap}
+.product-modal .product-catalog-add{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#a23b70;font-size:12px;font-weight:700;cursor:pointer;border-radius:6px;padding:4px 6px}
+.product-modal .product-catalog-add:hover:not(:disabled){background:#fce8f2}
+.product-modal .product-catalog-add:focus-visible{outline:2px solid #ad4679;outline-offset:2px}
+.product-modal .product-catalog-add:disabled{opacity:.55;cursor:not-allowed}
+.product-modal .product-inline-catalog{display:grid;gap:12px;padding:16px;border:1px solid #dfbfd0;border-radius:12px;background:#fff9fc;color:#303746}
+.product-modal .product-inline-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.product-modal .product-inline-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+html.dark .product-modal .product-catalog-add{color:#f7a9d0}
+html.dark .product-modal .product-catalog-add:hover:not(:disabled){background:#4a3046}
+html.dark .product-modal .product-inline-catalog{background:#203044;border-color:#77516a;color:#f3f7fd}
+html.dark .product-modal .product-inline-heading strong{color:#f3f7fd}
+@media(max-width:460px){.product-modal .product-inline-actions>.catalog-button{flex:1 1 auto}}

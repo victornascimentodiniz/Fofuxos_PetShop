@@ -11,8 +11,11 @@ export interface Sale {
   cancelledAt?: string|null; cancellationReason?: string|null; refundReference?: string|null;
   cancelledBy?: Person|null; cancellationApprovedBy?: Person|null;
 }
+export type CashShift = 'MORNING' | 'AFTERNOON'
+export type CashShiftFilter = '' | CashShift | 'UNSPECIFIED'
 export interface CashSessionRow {
   id: string; terminalCode: string; status: 'OPEN'|'CLOSED'; openedAt: string; closedAt: string | null;
+  shift?: CashShift|null; defaultDriverName?: string|null;
   openedBy: Person; closedBy: Person | null; openingAmount: string; closingDeclaredAmount: string | null; salesCount: number;
 }
 export interface CashSettlement {

@@ -132,3 +132,53 @@ html.dark .product-modal .product-profit-card .product-negative { color: #ffb4bf
 html.dark .product-modal .product-help { color: #c2d0de !important; }
 /* FOFUXOS_FIX_PRODUCT_DARK_V1_1_END */
 
+
+/* Camada de modais do Gerencial: o host fica no body, fora de qualquer
+   contexto de empilhamento/transformação da página. Preserva os temas. */
+body > .fx-modal-host {
+  display: contents !important;
+  position: static !important;
+  isolation: auto !important;
+  transform: none !important;
+  animation: none !important;
+}
+body > .fx-modal-host::before, body > .fx-modal-host::after { content: none !important; display:none !important; }
+body > .fx-modal-host > :first-child { animation:none !important; transform:none !important; }
+body > .fx-modal-host > :is(.supplier-overlay,.catalog-modal-overlay,.product-modal-overlay,.stock-overlay,.purchase-overlay,.conversion-overlay,.finance-overlay,.fx-report-filter-overlay,.audit-overlay) {
+  --fx-modal-gutter: clamp(8px, 2vw, 20px);
+  position: fixed !important; inset: 0 !important; z-index: 2147482000 !important;
+  display: flex !important; box-sizing: border-box !important;
+  max-width: none !important; max-height: none !important;
+  padding: var(--fx-modal-gutter) !important;
+  overflow-y: auto !important; overscroll-behavior: contain;
+  align-items: safe center !important;
+}
+/* Nested product registration must remain above the purchase window. */
+body > .fx-modal-host[data-priority="child"] > .product-modal-overlay { z-index: 2147482500 !important; }
+body > .fx-modal-host > :is(.supplier-overlay,.catalog-modal-overlay,.product-modal-overlay,.stock-overlay,.purchase-overlay,.conversion-overlay,.finance-overlay,.fx-report-filter-overlay,.audit-overlay) > :is(section, form, div[role="dialog"]) {
+  margin: auto; min-height: 0;
+  max-height: calc(100vh - var(--fx-modal-gutter) - var(--fx-modal-gutter)) !important;
+  max-height: calc(100dvh - var(--fx-modal-gutter) - var(--fx-modal-gutter)) !important;
+  box-sizing: border-box;
+}
+body > .fx-modal-host > .audit-overlay { justify-content:flex-end; align-items:stretch !important; }
+body > .fx-modal-host > .audit-overlay > .audit-dialog { margin:0 0 0 auto; max-width:min(100%,540px); }
+body > .fx-modal-host > .supplier-overlay > .supplier-confirm { overflow-y:auto; }
+body > .fx-modal-host :is(.product-modal,.supplier-modal,.purchase-modal,.conversion-modal) { overflow:hidden; }
+body > .fx-modal-host :is(.product-modal-header,.product-modal-footer,.supplier-modal-header,.supplier-modal-footer,.purchase-modal > header,.purchase-modal > footer,.conversion-modal-header,.conversion-modal-footer) { flex-shrink:0; }
+body > .fx-modal-host :is(.product-modal-body,.supplier-modal-body,.purchase-body,.conversion-modal-body,.audit-dialog-body) { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+/* Pop-ups que já estavam no body também precisam respeitar a altura útil. */
+body > :is(.fx-global-modal-overlay,.fx-dialog-overlay,.fx-fin-overlay,.fx-logout-overlay,.catalog-modal-overlay,.conversion-overlay,.supplier-overlay) { box-sizing:border-box; overscroll-behavior:contain; }
+body > :is(.fx-global-modal-overlay,.fx-dialog-overlay,.fx-fin-overlay,.fx-logout-overlay) > :is(section,form,[role="dialog"],[role="alertdialog"]) { max-height:calc(100dvh - 32px); }
+@media(max-height:420px) {
+  body > .fx-modal-host :is(.product-modal-header,.product-modal-footer,.supplier-modal-header,.supplier-modal-footer,.purchase-modal > header,.purchase-modal > footer) { padding-block:8px; }
+  body > .fx-modal-host > :is(.product-modal-overlay,.purchase-overlay) { --fx-modal-gutter:8px; }
+}
+body > .fx-global-modal-overlay > .fx-client-pet-dialog { overflow-y:auto; }
+.fx-client-pet-dialog > .fx-client-pet-dialog-heading { position:sticky; top:-1.5rem; z-index:3; background:#fff; padding-block:8px; }
+html.dark .fx-client-pet-dialog > .fx-client-pet-dialog-heading { background: var(--fx-dialog-surface, #1d2b3b); color:var(--fx-dialog-ink,#f3f7fd); }
+/* Maintain a visible close control even when these dialogs use whole-panel scrolling. */
+.fx-modal-host :is(.catalog-modal > .catalog-modal-header,.stock-modal > header,.finance-modal > :first-child,.fx-report-filter-dialog > .fx-report-dialog-header) {
+  position:sticky; top:0; z-index:5; background:inherit;
+}
+.fx-modal-host :is(.audit-dialog > header,.audit-dialog > footer,.fx-report-dialog-header,.fx-report-dialog-footer) { flex-shrink:0; }

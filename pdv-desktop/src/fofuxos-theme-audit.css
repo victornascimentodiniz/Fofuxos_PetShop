@@ -1,0 +1,282 @@
+/* Fofuxos PDV — revisão do tema escuro.
+   Última camada de estilo, exclusivamente visual. O tema claro não é alterado.
+   .stitch-dark e .stitch-workspace pertencem ao MESMO elemento.
+   Login e diálogos em portal têm raízes independentes. */
+.stitch-workspace.stitch-dark {
+  color-scheme: dark;
+  --ui-muted: #bdcddd;
+  --fx-hover: #233b53;
+  --fx-control-border: #59748e;
+  --fx-focus: #f4a9d0;
+  --fx-brand: #a23870;
+  --fx-brand-hover: #8c2e61;
+  --fx-green-bg: #174637;
+  --fx-green-text: #d7ffeb;
+  --fx-green-border: #438b70;
+  --fx-blue-bg: #193c5a;
+  --fx-blue-text: #d9edff;
+  --fx-blue-border: #527c9e;
+  --fx-amber-bg: #48351e;
+  --fx-amber-text: #ffe3af;
+  --fx-amber-border: #a07b45;
+  --fx-red-bg: #492630;
+  --fx-red-text: #ffe0e6;
+  --fx-red-border: #a95a70;
+  --fx-pink-bg: #422b43;
+  --fx-pink-text: #ffd2e8;
+  --fx-pink-border: #b978ab;
+  scrollbar-color: #58748e var(--ui-bg);
+  accent-color: #d976a9;
+}
+.stitch-workspace.stitch-dark :is(button,input,textarea,select,summary,a,[tabindex]):focus-visible {
+  outline: 3px solid var(--fx-focus);
+  outline-offset: 2px;
+}
+.stitch-workspace.stitch-dark :is(input,textarea)::placeholder {color:var(--ui-muted);opacity:1}
+.stitch-workspace.stitch-dark :is(input,textarea) {caret-color:var(--ui-text)}
+.stitch-workspace.stitch-dark select :is(option,optgroup) {background:var(--ui-surface);color:var(--ui-text)}
+.stitch-workspace.stitch-dark :is(input,select,textarea):disabled {opacity:.8}
+.stitch-workspace.stitch-dark :is(button,input,select,textarea)[aria-invalid="true"] {border-color:#ef8797}
+.stitch-workspace.stitch-dark ::selection {background:#8c386b;color:#fff}
+
+/* Controles reutilizados, mensagens e navegação. */
+.stitch-workspace.stitch-dark :is(.secondary,.bath-btn.bath-outline,.iconbutton,.bath-icon) {
+  background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border);
+}
+.stitch-workspace.stitch-dark :is(.secondary,.bath-btn.bath-outline,.iconbutton,.bath-icon):hover:not(:disabled) {
+  background:var(--fx-hover);color:var(--ui-text);border-color:#91a9c1;
+}
+.stitch-workspace.stitch-dark .topbar .secondary {color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .primary:not(.red) {background:var(--fx-brand);color:#fff}
+.stitch-workspace.stitch-dark .primary:not(.red):hover:not(:disabled) {background:var(--fx-brand-hover);color:#fff}
+.stitch-workspace.stitch-dark :is(.bath-btn.bath-green,.stitch-finalize>.primary,.cash-hub-supply,.delivery-payment>.delivery-wide) {
+  background:#086e49;color:#fff;
+}
+.stitch-workspace.stitch-dark :is(.bath-btn.bath-green,.stitch-finalize>.primary,.cash-hub-supply,.delivery-payment>.delivery-wide):hover:not(:disabled) {
+  background:#095e42;color:#fff;
+}
+.stitch-workspace.stitch-dark .bath-btn.bath-blue {background:#205d8d;color:#fff}
+.stitch-workspace.stitch-dark .bath-btn.bath-blue:hover:not(:disabled) {background:#174c76;color:#fff}
+.stitch-workspace.stitch-dark button:disabled:not(.bath-bay) {cursor:not-allowed;opacity:.72}
+.stitch-workspace.stitch-dark .sidebar .logo strong {color:var(--ui-text)}
+.stitch-workspace.stitch-dark .stitch-nav .nav:not(.active):hover {background:var(--fx-hover);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .stitch-nav .nav.active {background:var(--fx-brand);color:#fff}
+.stitch-workspace.stitch-dark .stitch-nav .nav.active:hover {background:var(--fx-brand-hover)}
+.stitch-workspace.stitch-dark :is(.stitch-sidebar-theme,.operator button):hover:not(:disabled) {background:var(--fx-hover);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .stitch-sidebar-cash small {opacity:1}
+.stitch-workspace.stitch-dark :is(.stitch-safety summary,.stitch-safety p,.cash-closing-blockers) {
+  background:var(--fx-amber-bg);color:var(--fx-amber-text);border-color:var(--fx-amber-border);
+}
+.stitch-workspace.stitch-dark .stitch-safety summary:hover {background:#5a4126}
+.stitch-workspace.stitch-dark :is(.errorline,.attendance-error,.bath-error,.delivery-error) {
+  background:var(--fx-red-bg);color:var(--fx-red-text);border-color:var(--fx-red-border);
+}
+.stitch-workspace.stitch-dark :is(.notice,.bath-notice,.delivery-notice,.delivery-paid) {
+  background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border);
+}
+.stitch-workspace.stitch-dark :is(.empty,.attendance-empty,.bath-empty,.cash-hub-empty) {
+  background:var(--ui-surface-alt);color:var(--ui-muted);border-color:var(--ui-stroke);
+}
+.stitch-workspace.stitch-dark :is(.empty h3,.empty strong) {color:var(--ui-text)}
+.stitch-workspace.stitch-dark .empty svg {color:var(--ui-pink)}
+
+/* Frente de caixa, catálogo, carrinho, formas de pagamento e troco. */
+.stitch-workspace.stitch-dark .stitch-pos-search {color:#84d8ce;border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .stitch-pos-search:focus-within {outline:2px solid var(--fx-focus);outline-offset:2px}
+.stitch-workspace.stitch-dark .stitch-pos-search input {background:transparent;color:var(--ui-text)}
+.stitch-workspace.stitch-dark .search-key {background:var(--ui-surface);color:var(--ui-muted);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark :is(.stitch-categories,.stitch-delivery-filters,.cash-hub-tabs) button:not(.active):hover:not(:disabled) {
+  background:var(--fx-hover);color:var(--ui-text);border-color:#91a9c1;
+}
+.stitch-workspace.stitch-dark :is(.stitch-categories,.stitch-delivery-filters,.cash-hub-tabs) button.active {
+  background:var(--fx-brand);color:#fff;border-color:#d17ba6;
+}
+.stitch-workspace.stitch-dark :is(.stitch-categories,.stitch-delivery-filters,.cash-hub-tabs) button.active:hover {
+  background:var(--fx-brand-hover);color:#fff;
+}
+.stitch-workspace.stitch-dark .stitch-ready-avatar {background:var(--fx-pink-bg);color:var(--fx-pink-text)}
+.stitch-workspace.stitch-dark .stitch-ready-pet:hover:not(:disabled) {background:#245057;color:var(--ui-text);border-color:#85cbbf}
+.stitch-workspace.stitch-dark .stitch-product:hover:not(:disabled) {background:var(--fx-hover);border-color:var(--fx-pink-border);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .stitch-cart-heading>strong span {background:var(--fx-brand);color:white}
+.stitch-workspace.stitch-dark .stitch-cart-heading>strong>svg {color:var(--ui-pink)}
+.stitch-workspace.stitch-dark .stitch-cancel {background:var(--fx-red-bg);color:var(--fx-red-text)}
+.stitch-workspace.stitch-dark .stitch-cancel:hover:not(:disabled) {background:#633440;color:#fff}
+.stitch-workspace.stitch-dark .stitch-cart-item.service-item {background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark :is(.stitch-cart-item .remove,.delivery-added button) {color:#ff9fad}
+.stitch-workspace.stitch-dark :is(.stitch-cart-item .remove,.delivery-added button):hover:not(:disabled) {background:var(--fx-red-bg);color:var(--fx-red-text)}
+.stitch-workspace.stitch-dark .stitch-cart-item .qty button {color:var(--ui-text);background:var(--ui-surface);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .stitch-cart-item .qty button:hover:not(:disabled) {background:var(--fx-hover);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .bath-attached {background:var(--fx-green-bg);color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .bath-attached button {color:inherit}
+.stitch-workspace.stitch-dark .rightpane .total {background:var(--fx-green-bg);color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .rightpane .total strong {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .stitch-payment .paymentbuttons button {background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .stitch-payment .paymentbuttons button:hover:not(:disabled):not(.selected) {background:var(--fx-hover)}
+.stitch-workspace.stitch-dark .stitch-payment .paymentbuttons button.selected {
+  background:var(--fx-green-bg);color:var(--fx-green-text);border-color:#66d9a1;
+}
+.stitch-workspace.stitch-dark .stitch-payment .paymentbuttons button.selected:hover:not(:disabled) {background:#205940}
+.stitch-workspace.stitch-dark .stitch-cash-received input {border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .stitch-cash-received>button:hover:not(:disabled) {background:var(--fx-hover)}
+.stitch-workspace.stitch-dark .stitch-cash-change {background:var(--fx-green-bg);color:var(--fx-green-text)}
+
+/* Controle de caixa e histórico: textos não mudam para branco sobre branco. */
+.stitch-workspace.stitch-dark .cash-hub-status {background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark :is(.cash-hub-status-title span:last-child,.cash-hub-operator) {color:#c6e9d8}
+.stitch-workspace.stitch-dark .cash-hub-status:has(.cash-hub-dot:not(.open)) {background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--ui-stroke)}
+.stitch-workspace.stitch-dark .cash-hub-status:has(.cash-hub-dot:not(.open)) :is(.cash-hub-status-title span:last-child,.cash-hub-operator) {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .cash-hub-kpi small {opacity:1;color:inherit}
+.stitch-workspace.stitch-dark .cash-hub-withdraw {background:var(--fx-amber-bg);color:var(--fx-amber-text);border:1px solid var(--fx-amber-border)}
+.stitch-workspace.stitch-dark .cash-hub-withdraw:hover:not(:disabled) {background:#604628;color:#fff0cd}
+.stitch-workspace.stitch-dark .cash-hub-close {background:#a92f4b;color:white}
+.stitch-workspace.stitch-dark .cash-hub-close:hover:not(:disabled) {background:#90263e}
+.stitch-workspace.stitch-dark :is(.cash-hub-row-button,.cash-hub-closed) {
+  background:transparent;color:var(--ui-text);border-color:var(--ui-stroke);
+}
+.stitch-workspace.stitch-dark :is(.cash-hub-row-button,.cash-hub-closed):is(:hover,:focus-visible) {
+  background:var(--fx-hover);color:var(--ui-text);
+}
+.stitch-workspace.stitch-dark :is(.cash-hub-row,.cash-hub-movement,.cash-hub-list-heading,.cash-hub-detail-item) {border-color:var(--ui-stroke)}
+.stitch-workspace.stitch-dark :is(.cash-hub-row-button,.cash-hub-closed) :is(strong,b) {color:var(--ui-text)}
+.stitch-workspace.stitch-dark :is(.cash-hub-list-heading span,.cash-hub-row-text small,.cash-hub-closed small,.cash-hub-movement small,.cash-hub-none,.cash-hub-footer-note,.cash-closing-check) {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .cash-hub-row-icon {background:var(--fx-blue-bg);color:var(--fx-blue-text)}
+.stitch-workspace.stitch-dark .cash-hub-pages button {background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .cash-hub-pages button:hover:not(:disabled) {background:var(--fx-hover)}
+.stitch-workspace.stitch-dark .cash-hub-back {color:#f6acd2}
+.stitch-workspace.stitch-dark .cash-hub-back:hover:not(:disabled) {background:var(--fx-pink-bg);color:var(--fx-pink-text)}
+.stitch-workspace.stitch-dark .cash-hub-close-summary {background:var(--ui-surface-alt);color:var(--ui-muted);border-color:var(--ui-stroke)}
+.stitch-workspace.stitch-dark .cash-hub-close-summary strong {color:var(--ui-green)}
+.stitch-workspace.stitch-dark .cash-hub-close-summary .cash-hub-negative {color:#ffb2bc}
+.stitch-workspace.stitch-dark .fx21-cancel-button {color:#ffafbd!important;border-color:var(--fx-red-border)!important}
+.stitch-workspace.stitch-dark .fx21-cancel-button:hover:not(:disabled) {background:var(--fx-red-bg)!important;color:var(--fx-red-text)!important}
+.stitch-workspace.stitch-dark .fx21-cancelled {color:#ffb2bc}
+
+/* Modais do caixa: autenticação, abertura, sangria, suprimento, fechamento. */
+.stitch-workspace.stitch-dark :is(.modal,.cash-login-dialog) {
+  background:var(--ui-surface);color:var(--ui-text);border-color:var(--fx-control-border);
+}
+.stitch-workspace.stitch-dark :is(.modaltitle h3,.cash-login-dialog h2,.modal h3,.modal label,.modal strong) {color:var(--ui-text)}
+.stitch-workspace.stitch-dark .modaltitle {color:var(--ui-pink)}
+.stitch-workspace.stitch-dark :is(.modal p,.modal small,.cash-login-dialog p) {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark :is(.modal,.cash-login-dialog) :is(input:not([type=checkbox]),textarea,select) {
+  background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border);
+}
+.stitch-workspace.stitch-dark .cash-login-dialog-icon {background:var(--fx-pink-bg);color:var(--fx-pink-text)}
+.stitch-workspace.stitch-dark .cash-login-dialog .cash-login-warning {background:var(--fx-amber-bg);color:var(--fx-amber-text)}
+.stitch-workspace.stitch-dark .fx21-cancel-modal {background:var(--ui-surface);color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .fx21-cancel-modal :is(input:not([type=checkbox]),textarea) {
+  background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border);
+}
+.stitch-workspace.stitch-dark .fx21-refund {background:var(--fx-amber-bg);color:var(--fx-amber-text);border-color:var(--fx-amber-border)}
+.stitch-workspace.stitch-dark .fx21-cancel-actions button:not(.fx21-danger):hover:not(:disabled) {background:var(--fx-hover)}
+.stitch-workspace.stitch-dark .fx21-danger:hover:not(:disabled) {background:#90263e}
+
+/* Banho e tosa: estados mantêm suas cores, sem fundo claro ao interagir. */
+.stitch-workspace.stitch-dark :is(.bath-strip,.bath-fulfillment-panel,.bath-stats>div,.bath-listrow,.bath-report-header) {
+  background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--ui-stroke);
+}
+.stitch-workspace.stitch-dark :is(.bath-stats span,.bath-sectiontitle span,.bath-observation,.bath-hint,.bath-used small,.bath-placeholder p,.bath-listrow small,.bath-listrow span,.bath-fulfillment-panel small) {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .bath-stats>div:nth-child(1) strong {color:var(--ui-pink)}
+.stitch-workspace.stitch-dark .bath-stats>div:nth-child(2) strong {color:#f8d18c}
+.stitch-workspace.stitch-dark .bath-stats>div:nth-child(3) strong {color:var(--ui-blue)}
+.stitch-workspace.stitch-dark .bath-stats>div:nth-child(4) strong {color:var(--ui-green)}
+.stitch-workspace.stitch-dark .bath-placeholder {color:var(--ui-pink)}
+.stitch-workspace.stitch-dark :is(.bath-placeholder h3,.bath-detail h4,.bath-modal h4,.bath-modalhead h3,.bath-form label,.bath-modal label) {color:var(--ui-text)}
+.stitch-workspace.stitch-dark .bath-used strong {color:var(--ui-green)}
+.stitch-workspace.stitch-dark :is(.bath-kicker,.bath-modalhead>span,.bath-detailtop>span) {color:#f0a6cf}
+.stitch-workspace.stitch-dark .bath-bay:hover:not(:disabled) {border-color:#b4c6d8}
+.stitch-workspace.stitch-dark .bath-bay.bath-selected {outline:2px solid var(--fx-focus);outline-offset:1px}
+.stitch-workspace.stitch-dark .bath-listrow:hover:not(:disabled) {background:var(--fx-hover);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .bath-modal {background:var(--ui-surface);color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark :is(.bath-form,.bath-modal,.bath-strip) :is(input:not([type=checkbox]),textarea,select) {
+  background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border);
+}
+.stitch-workspace.stitch-dark :is(.bath-form,.bath-modal,.bath-strip) :is(input,textarea,select):focus {border-color:var(--fx-focus)}
+.stitch-workspace.stitch-dark .bath-checks label {border-color:var(--fx-control-border);background:var(--ui-surface-alt);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .bath-checks label:hover {background:var(--fx-hover)}
+.stitch-workspace.stitch-dark .bath-checks label:has(input:checked) {border-color:var(--fx-pink-border);background:var(--fx-pink-bg)}
+.stitch-workspace.stitch-dark .bath-payment-summary {background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark :is(.bath-payment-summary h4,.bath-payment-summary p,.bath-payment-total,.bath-payment-total strong) {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark :is(.bath-intake-result,.bath-intake-services label):hover {background:var(--fx-hover);border-color:var(--fx-pink-border)}
+.stitch-workspace.stitch-dark :is(.bath-intake-result.is-selected,.bath-intake-services label.is-selected) {background:var(--fx-pink-bg);border-color:var(--fx-pink-border)}
+.stitch-workspace.stitch-dark .bath-intake-steps span.is-active {border-color:var(--fx-pink-border)}
+.stitch-workspace.stitch-dark .bath-intake-steps span.is-active b {background:var(--fx-brand);color:#fff}
+.stitch-workspace.stitch-dark .bath-intake-result small.bath-intake-allergy {color:var(--fx-amber-text)}
+.stitch-workspace.stitch-dark .bath-intake-body :is(input,textarea)::placeholder {opacity:1}
+.stitch-workspace.stitch-dark .bath-report-table>div {border-color:var(--ui-stroke)}
+
+/* Entregas: lista, criação, edição, fila de pets e pagamento. */
+.stitch-workspace.stitch-dark :is(.delivery-card,.delivery-new-wrap>.delivery-create) {
+  background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-stroke);
+}
+.stitch-workspace.stitch-dark .delivery-card p {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .delivery-new-wrap>summary:hover {background:var(--fx-hover);color:var(--fx-blue-text)}
+.stitch-workspace.stitch-dark .delivery-order:hover:not(.delivery-selected) {background:var(--fx-hover);color:var(--ui-text);border-color:#91a9c1}
+.stitch-workspace.stitch-dark .delivery-order.delivery-selected,
+.stitch-workspace.stitch-dark .delivery-order.delivery-selected:hover {background:var(--fx-pink-bg);color:var(--ui-text);border-color:var(--fx-pink-border)}
+.stitch-workspace.stitch-dark .delivery-ready-queue {background:var(--ui-surface);color:var(--ui-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-ready-queue p {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .delivery-ready-card {background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-ready-card :is(strong,span) {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .delivery-ready-card small {color:#bfdfd2}
+.stitch-workspace.stitch-dark .delivery-ready-card:hover:not(:disabled) {background:#205940;border-color:#81d5b0}
+.stitch-workspace.stitch-dark .delivery-ready-card.active {border-color:#81d5b0;box-shadow:inset 0 0 0 1px #81d5b0}
+.stitch-workspace.stitch-dark .delivery-card :is(input,select,textarea) {background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-control-border)}
+.stitch-workspace.stitch-dark .delivery-card :is(input,select,textarea):focus {background:var(--ui-surface-alt);color:var(--ui-text);border-color:var(--fx-focus)}
+.stitch-workspace.stitch-dark .delivery-edit {background:var(--fx-blue-bg);color:var(--fx-blue-text);border-color:var(--fx-blue-border)}
+.stitch-workspace.stitch-dark .delivery-edit small {color:var(--fx-blue-text)}
+.stitch-workspace.stitch-dark .delivery-payment {background:var(--fx-green-bg);color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-payment :is(h4,p) {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .delivery-cash {background:#12392f;color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-cash>label {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .delivery-card .delivery-cash>input {background:#102d28;color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-card .delivery-cash>input:focus {border-color:var(--fx-focus)}
+.stitch-workspace.stitch-dark .delivery-card .delivery-cash>input[aria-invalid=true] {border-color:#ef8797}
+.stitch-workspace.stitch-dark .delivery-cash-quick button {background:#205940;color:var(--fx-green-text);border-color:var(--fx-green-border)}
+.stitch-workspace.stitch-dark .delivery-cash-quick button:hover:not(:disabled) {background:#2a6c50;color:#fff}
+.stitch-workspace.stitch-dark .delivery-change {background:#205940;color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .delivery-change strong {color:var(--fx-green-text)}
+.stitch-workspace.stitch-dark .delivery-cash-warning {color:#ffb9c2}
+
+/* Login: raiz separada do workspace. */
+.stitch-login-screen.stitch-login-dark {color-scheme:dark;scrollbar-color:#58748e var(--st-bg);accent-color:#d976a9}
+.stitch-login-screen.stitch-login-dark :is(button,input,select,textarea,a,[tabindex]):focus-visible {outline:3px solid #f4a9d0;outline-offset:2px}
+.stitch-login-screen.stitch-login-dark input::placeholder {color:var(--st-muted);opacity:1}
+.stitch-login-screen.stitch-login-dark .stitch-login-input:focus-within {border-color:#f4a9d0}
+.stitch-login-screen.stitch-login-dark .stitch-login-person:not(.selected):hover {background:#2c4059;border-color:#c78aae}
+.stitch-login-screen.stitch-login-dark .stitch-login-person.selected {background:#422b43;border-color:#e99cc5}
+.stitch-login-screen.stitch-login-dark .stitch-login-person.selected:hover {background:#50344c}
+.stitch-login-screen.stitch-login-dark .stitch-login-person.has-open-cash.selected {outline:2px solid #f4a9d0;outline-offset:2px}
+.stitch-login-screen.stitch-login-dark .stitch-login-person.has-open-cash:hover {background:#205940!important}
+.stitch-login-screen.stitch-login-dark .stitch-login-person-check {color:#ffb9df}
+.stitch-login-screen.stitch-login-dark .stitch-login-submit {background:#a23870;color:white}
+.stitch-login-screen.stitch-login-dark .stitch-login-submit:hover:not(:disabled) {background:#8c2e61}
+.stitch-login-screen.stitch-login-dark .stitch-login-refresh {color:#f4a9d0}
+.stitch-login-screen.stitch-login-dark .errorline {background:#492630;color:#ffe0e6;border-color:#a95a70}
+.stitch-login-screen.stitch-login-dark .stitch-operator-cash-open {background:#086b49;color:white}
+.stitch-login-screen.stitch-login-dark button:disabled {opacity:.72;cursor:not-allowed}
+
+/* Portal de confirmação: fora da árvore visual do workspace. */
+.fofuxos-confirm-overlay.fofuxos-confirm-dark {color-scheme:dark;scrollbar-color:#58748e #192d44}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark :is(.fofuxos-confirm-x,.fofuxos-confirm-cancel):hover:not(:disabled) {background:#34516b;color:#fff}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark .fofuxos-confirm-approve {background:#086e49;border-color:#438b70}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark .fofuxos-confirm-warning .fofuxos-confirm-approve {background:#a33349;border-color:#a95a70}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark .fofuxos-confirm-approve:hover:not(:disabled) {filter:none;background:#095e42}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark .fofuxos-confirm-warning .fofuxos-confirm-approve:hover:not(:disabled) {background:#90263e}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark button:focus-visible {outline:3px solid #f4a9d0;outline-offset:2px}
+.fofuxos-confirm-overlay.fofuxos-confirm-dark button:disabled {opacity:.72;cursor:not-allowed}
+
+/* Textos auxiliares e estados de seleção que não devem perder contraste. */
+.stitch-workspace.stitch-dark .cash-hub-eyebrow {color:#f0a6cf}
+.stitch-workspace.stitch-dark .cash-hub-details {background:var(--ui-surface-alt);color:var(--ui-text)}
+.stitch-workspace.stitch-dark .cash-hub-details h4 {color:var(--ui-pink)}
+.stitch-workspace.stitch-dark .cash-hub-detail-item small {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark :is(.cash-hub-closed,.cash-hub-row-button):focus-visible {outline-offset:-3px}
+.stitch-workspace.stitch-dark .bath-list>small {color:var(--ui-muted)}
+.stitch-workspace.stitch-dark .bath-petinfo {background:var(--fx-pink-bg);color:var(--fx-pink-text)}
+.stitch-login-screen.stitch-login-dark .stitch-login-frame {border-color:var(--st-border)}
+.stitch-login-screen.stitch-login-dark .stitch-login-avatar {background:#a23870;color:#fff}
+.stitch-login-screen.stitch-login-dark .stitch-login-avatar-1 {background:#205d8d}
+.stitch-login-screen.stitch-login-dark .stitch-login-avatar-2 {background:#17685f}
+.stitch-login-screen.stitch-login-dark .stitch-login-avatar-3 {background:#79521f}
+.stitch-login-screen.stitch-login-dark .stitch-login-person.has-open-cash small {color:#d2edde}

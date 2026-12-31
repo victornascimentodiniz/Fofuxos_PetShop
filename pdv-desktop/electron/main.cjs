@@ -28,13 +28,17 @@ const allowed = [
 
   // Central de Banho e Tosa — Etapa 20.13
   { pattern: /^\/bath\/board$/, methods: ['GET'] },
+  { pattern: /^\/bath\/service-options$/, methods: ['GET'] },
   { pattern: /^\/bath\/ready$/, methods: ['GET'] },
   { pattern: /^\/bath\/bays\/configure$/, methods: ['POST'] },
   { pattern: /^\/bath\/pets$/, methods: ['GET'] },
+  { pattern: /^\/bath\/intake\/customers$/, methods: ['GET','POST'] },
+  { pattern: /^\/bath\/intake\/customers\/[0-9a-f-]{36}\/pets$/i, methods: ['POST'] },
   { pattern: /^\/bath\/products$/, methods: ['GET'] },
   { pattern: /^\/bath\/visits$/, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/price$/i, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/status$/i, methods: ['POST'] },
+  { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/transfer-bay$/i, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/fulfillment$/i, methods: ['POST'] },
   { pattern: /^\/bath\/visits\/[0-9a-f-]{36}\/consumption$/i, methods: ['POST'] },
   { pattern: /^\/bath\/report$/, methods: ['GET'] },

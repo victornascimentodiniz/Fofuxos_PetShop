@@ -35,6 +35,7 @@ export default function ProductConversionButton({
     hasPermission('products.conversion')
 
   const isUnitProduct =
+    product.usageType === 'RETAIL' &&
     product.unit === 'UN' &&
     product.saleType === 'UNIT'
 

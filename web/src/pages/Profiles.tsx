@@ -519,10 +519,11 @@ export default function Profiles() {
 
           <form
             onSubmit={handleSubmit}
+            role="dialog" aria-modal="true" aria-label="Cadastro de perfil"
             className="fx-permission-modal flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
           >
 
-            <div className="flex items-center justify-between border-b border-gray-200 p-5">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 p-5">
               <div>
                 <h2 className="text-xl font-bold">
                   {formMode === 'create'

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PawPrint, ShoppingCart, Wallet, Search, Plus, Minus, Trash2, CreditCard, Banknote, QrCode, Lock, Unlock, Package, Scale, X, CheckCircle2, AlertTriangle, LogOut, LoaderCircle, RefreshCw, Eye, EyeOff, Moon, Sun, Bone, Heart, ToyBrick, Shapes, Dog, Cat, Droplets, Scissors, Gift, Tag, Keyboard, Truck } from 'lucide-react'
-import { api, money, decimal, validMoney } from './api'
+import { api, money, decimal, validMoney, cashShiftLabel } from './api'
 import BathBoard from './BathBoard'
 import DeliveriesBoard from './DeliveriesBoard'
 import CashControl from './CashControl'
 import PosConfirmDialog from './PosConfirmDialog'
 import './fofuxos-20-30.css'
-import type { Operator, PosLoginOperator, Product, Cash, Sale } from './api'
+import type { Operator, PosLoginOperator, Product, Cash, CashShift, Sale } from './api'
+import './cash-shift-delivery.css'
 
 type AttendanceGroup = { id: string; name: string; icon: string; color: string; sortOrder: number; products: Product[] }
 type Page = 'venda' | 'caixa' | 'banho' | 'entregas'
@@ -69,11 +70,14 @@ export default function App() {
   const [weightProduct, setWeightProduct] = useState<Product | null>(null)
   const [weight, setWeight] = useState('0,500')
   const [opening, setOpening] = useState('100.00')
+  const [openingShift, setOpeningShift] = useState<CashShift|''>('')
+  const [openingDriver, setOpeningDriver] = useState('')
   const [closeAmount, setCloseAmount] = useState('')
   const [closeNotes, setCloseNotes] = useState('')
   const [closeBlockers, setCloseBlockers] = useState<string[]>([])
   const [closeChecking, setCloseChecking] = useState(false)
   const [cashModal, setCashModal] = useState<'open' | 'close' | 'supply' | 'withdrawal' | null>(null)
+  useEffect(()=>{if(cashModal==='open'){setOpeningShift('');setOpeningDriver('')}},[cashModal])
   useEffect(() => {
     if (cashModal !== 'close') { setCloseBlockers([]); return }
     let active = true
@@ -272,7 +276,8 @@ export default function App() {
       if (cashModal !== 'open' && !cashBelongsToOperator) throw new Error('Somente o operador que abriu este caixa pode realizar esta operacao.')
       if (cashModal === 'open') {
         if (!validMoney(opening)) throw new Error('Valor inicial inválido.')
-        await api('POST', '/pos/cash/open', { terminalCode, openingAmount: decimal(opening) })
+        if (!openingShift) throw new Error('Selecione o turno da manhã ou da tarde.')
+        await api('POST', '/pos/cash/open', { terminalCode, openingAmount: decimal(opening), shift:openingShift, defaultDriverName:openingDriver.trim()||undefined })
       } else if (cashModal === 'close') {
         if (cart.length || pending) throw new Error('Conclua ou limpe a venda atual antes de fechar o caixa.')
         if (!validMoney(closeAmount)) throw new Error('Informe o valor contado em dinheiro.')
@@ -414,7 +419,7 @@ export default function App() {
         <button className={'nav '+(page==='entregas'?'active':'')} onClick={()=>{setCashLoginAlert(null);setPage('entregas')}}><Truck size={19}/> Entregas</button>
       </nav>
       <div className="sidebottom">
-        <div className={`stitch-sidebar-cash${cashBelongsToOperator ? ' is-open' : ''}`}><span className="dot"/><div><strong>Caixa {cashBelongsToOperator ? 'aberto' : cash ? 'de outro operador' : 'fechado'}</strong><small>{terminalCode}</small></div></div>
+        <div className={`stitch-sidebar-cash${cashBelongsToOperator ? ' is-open' : ''}`}><span className="dot"/><div><strong>Caixa {cashBelongsToOperator ? 'aberto' : cash ? 'de outro operador' : 'fechado'}</strong><small>{terminalCode}{cash?.shift ? ` · ${cashShiftLabel(cash.shift)}` : ''}</small></div></div>
         <button className="stitch-sidebar-theme" type="button" onClick={()=>setDesktopDark(v=>!v)}>{desktopDark ? <Sun size={16}/> : <Moon size={16}/>} {desktopDark ? 'Modo Claro' : 'Modo Escuro'}</button>
         <div className="operator"><div className="avatar">{operator.name?.slice(0,2).toUpperCase()}</div><div><strong>{operator.name}</strong><small>Operador(a)</small></div><button title="Sair" onClick={()=>void logout()}><LogOut size={18}/></button></div>
       </div>
@@ -429,8 +434,8 @@ export default function App() {
         </div>
       </header>
       <div className="mainbody"><details className="stitch-safety"><summary><AlertTriangle size={14}/> Ambiente de testes — operações gravam dados reais</summary><p>Finalize vendas e pagamentos somente após conferir os valores. Teste em banco de homologação antes de utilizar no atendimento real.</p></details>{error&&<div className="errorline fofuxos-feedback"><AlertTriangle size={18}/><span>{error}</span><button onClick={()=>setError('')}><X size={18}/></button></div>}{notice&&<div className="notice fofuxos-feedback"><CheckCircle2 size={18}/><span>{notice}</span><button onClick={()=>setNotice('')}><X size={18}/></button></div>}
-  {page==='banho'&&<BathBoard key={cash?.id ?? 'sem-caixa'} terminalCode={terminalCode} canOperate={cashBelongsToOperator} onGoDeliveries={()=>setPage('entregas')}/>}
-  {page==='entregas'&&<DeliveriesBoard key={cash?.id ?? 'sem-caixa'} canSell={can('pos.sell')} cashReady={cashBelongsToOperator} terminalCode={terminalCode} afterPayment={async()=>{await refreshCash()}} />}
+  {page==='banho'&&<BathBoard key={cash?.id ?? 'sem-caixa'} terminalCode={terminalCode} canOperate={cashBelongsToOperator} canCreateCustomer={can('customers.create')} canCreatePet={can('pets.create')} onGoDeliveries={()=>setPage('entregas')}/>}
+  {page==='entregas'&&<DeliveriesBoard key={cash?.id ?? 'sem-caixa'} canSell={can('pos.sell')} cashReady={cashBelongsToOperator} terminalCode={terminalCode} shift={cash?.shift} defaultDriverName={cash?.defaultDriverName} afterPayment={async()=>{await refreshCash()}} />}
     {page==='venda'&&<div className="salesgrid stitch-salesgrid">
     <section className="leftpane panel panelsearch stitch-catalog">
       <div className="stitch-pos-search"><Search size={20}/><input ref={productSearchRef} autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar por nome, código ou código de barras (F2)..." aria-label="Pesquisar produtos"/><span className="search-key"><Keyboard size={13}/> F2</span></div>
@@ -486,6 +491,19 @@ export default function App() {
     </div>
   </div>}
   {weightProduct&&<div className="overlay"><div className="modal"><div className="modaltitle"><Scale size={23}/><h3>Venda por peso</h3></div><p>{weightProduct.name}</p><label>Peso em kg</label><input value={weight} autoFocus onChange={e=>setWeight(e.target.value)} placeholder="Ex.: 2,350"/><div className="modalbuttons"><button className="secondary" onClick={()=>setWeightProduct(null)}>Cancelar</button><button className="primary" onClick={saveWeight}>Adicionar ao carrinho</button></div></div></div>}
-  {cashModal&&<div className="overlay"><div className="modal"><div className="modaltitle"><Wallet size={23}/><h3>{cashModal==='open'?'Abrir caixa':cashModal==='close'?'Fechar caixa':cashModal==='supply'?'Registrar suprimento':'Registrar sangria'}</h3></div>{cashModal==='open'?<><label>Valor inicial em dinheiro</label><input value={opening} onChange={e=>setOpening(e.target.value)}/></>:cashModal==='close'?<><p>Conferência do dinheiro físico: Pix e cartão não entram no valor contado.</p>{closeChecking&&<p className="cash-closing-check">Verificando atendimentos e entregas pendentes...</p>}{closeBlockers.length>0&&<div className="cash-closing-blockers" role="alert"><strong>Fechamento bloqueado:</strong><ul>{closeBlockers.map((item,index)=><li key={index}>{item}</li>)}</ul><small>Conclua os atendimentos, confirme as entregas e registre os pagamentos para liberar o fechamento.</small></div>}<div className="cash-hub-close-summary"><span>Dinheiro esperado</span><strong>{money(cash?.summary?.expectedCash||'0')}</strong><span>Diferença da contagem</span><strong className={Number(decimal(closeAmount||'0'))-Number(cash?.summary?.expectedCash||0)<0?'cash-hub-negative':''}>{validMoney(closeAmount)?money(Number(decimal(closeAmount))-Number(cash?.summary?.expectedCash||0)):'—'}</strong></div><label>Dinheiro contado na gaveta (R$)</label><input inputMode="decimal" value={closeAmount} onChange={e=>setCloseAmount(e.target.value)}/><label>Observação do fechamento (opcional)</label><input value={closeNotes} onChange={e=>setCloseNotes(e.target.value)} placeholder="Ex.: Conferido com o gerente"/></>:<><p>{cashModal==='supply'?'Entrada de dinheiro na gaveta. Não é uma venda.':'Retirada de dinheiro da gaveta. Não reduz o faturamento.'}</p><label>Valor (R$)</label><input inputMode="decimal" value={movementAmount} onChange={e=>setMovementAmount(e.target.value)}/><label>Motivo</label><input value={movementReason} onChange={e=>setMovementReason(e.target.value)}/></>}<div className="modalbuttons"><button className="secondary" disabled={busy} onClick={()=>setCashModal(null)}>Cancelar</button><button className="primary" disabled={busy||(cashModal==='close'&&(closeChecking||closeBlockers.length>0))} onClick={()=>void cashAction()}>{busy?'Processando...':'Confirmar'}</button></div></div></div>}
+  {cashModal&&<div className="overlay"><div className="modal"><div className="modaltitle"><Wallet size={23}/><h3>{cashModal==='open'?'Abrir caixa':cashModal==='close'?'Fechar caixa':cashModal==='supply'?'Registrar suprimento':'Registrar sangria'}</h3></div>{cashModal==='open'?<div className="cash-opening-fields">
+      <label htmlFor="cash-opening-amount">Valor inicial em dinheiro (R$)</label>
+      <input id="cash-opening-amount" inputMode="decimal" value={opening} onChange={e=>setOpening(e.target.value)}/>
+      <fieldset className="cash-opening-shifts">
+        <legend>Turno do caixa</legend>
+        <div>
+          <label className={openingShift==='MORNING'?'is-selected':''}><input type="radio" name="cash-shift" value="MORNING" checked={openingShift==='MORNING'} onChange={()=>setOpeningShift('MORNING')}/><Sun size={19}/> Manhã</label>
+          <label className={openingShift==='AFTERNOON'?'is-selected':''}><input type="radio" name="cash-shift" value="AFTERNOON" checked={openingShift==='AFTERNOON'} onChange={()=>setOpeningShift('AFTERNOON')}/><Sun size={19}/> Tarde</label>
+        </div>
+      </fieldset>
+      <label htmlFor="cash-opening-driver">Entregador padrão do turno (opcional)</label>
+      <input id="cash-opening-driver" value={openingDriver} maxLength={120} onChange={e=>setOpeningDriver(e.target.value)} placeholder="Nome do entregador"/>
+      <small>O nome será preenchido automaticamente nas novas entregas deste caixa e poderá ser alterado em cada pedido.</small>
+    </div>:cashModal==='close'?<><p>Conferência do dinheiro físico: Pix e cartão não entram no valor contado.</p>{closeChecking&&<p className="cash-closing-check">Verificando atendimentos e entregas pendentes...</p>}{closeBlockers.length>0&&<div className="cash-closing-blockers" role="alert"><strong>Fechamento bloqueado:</strong><ul>{closeBlockers.map((item,index)=><li key={index}>{item}</li>)}</ul><small>Conclua os atendimentos, confirme as entregas e registre os pagamentos para liberar o fechamento.</small></div>}<div className="cash-hub-close-summary"><span>Dinheiro esperado</span><strong>{money(cash?.summary?.expectedCash||'0')}</strong><span>Diferença da contagem</span><strong className={Number(decimal(closeAmount||'0'))-Number(cash?.summary?.expectedCash||0)<0?'cash-hub-negative':''}>{validMoney(closeAmount)?money(Number(decimal(closeAmount))-Number(cash?.summary?.expectedCash||0)):'—'}</strong></div><label>Dinheiro contado na gaveta (R$)</label><input inputMode="decimal" value={closeAmount} onChange={e=>setCloseAmount(e.target.value)}/><label>Observação do fechamento (opcional)</label><input value={closeNotes} onChange={e=>setCloseNotes(e.target.value)} placeholder="Ex.: Conferido com o gerente"/></>:<><p>{cashModal==='supply'?'Entrada de dinheiro na gaveta. Não é uma venda.':'Retirada de dinheiro da gaveta. Não reduz o faturamento.'}</p><label>Valor (R$)</label><input inputMode="decimal" value={movementAmount} onChange={e=>setMovementAmount(e.target.value)}/><label>Motivo</label><input value={movementReason} onChange={e=>setMovementReason(e.target.value)}/></>}<div className="modalbuttons"><button className="secondary" disabled={busy} onClick={()=>setCashModal(null)}>Cancelar</button><button className="primary" disabled={busy||(cashModal==='open'&&!openingShift)||(cashModal==='close'&&(closeChecking||closeBlockers.length>0))} onClick={()=>void cashAction()}>{busy?'Processando...':'Confirmar'}</button></div></div></div>}
   </div>
 }

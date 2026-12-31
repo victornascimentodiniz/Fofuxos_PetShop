@@ -547,10 +547,11 @@ export default function Users() {
 
           <form
             onSubmit={handleSubmit}
+            role="dialog" aria-modal="true" aria-label="Cadastro de usuário"
             className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
           >
 
-            <div className="flex items-center justify-between border-b border-gray-200 p-5">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 p-5">
               <h2 className="text-xl font-bold">
                 {modal === 'create'
                   ? 'Novo usuário'

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Wallet } from 'lucide-react'
 import { getApiError } from '../services/management.service'
-import { brl, localDate, movementLabel, paymentLabel, rangeForDates, reportsService, when } from '../services/reports.service'
-import type { CashDetail, CashSessionRow, Pagination } from '../types/reports'
+import { brl, localDate, movementLabel, paymentLabel, rangeForDates, reportsService, when, cashShiftLabel } from '../services/reports.service'
+import type { CashDetail, CashSessionRow, Pagination, CashShiftFilter } from '../types/reports'
 
 const today = () => localDate(new Date())
 const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); return localDate(d) }
@@ -11,6 +11,7 @@ export default function CashManagement() {
   const [end, setEnd] = useState(today)
   const [terminal, setTerminal] = useState('')
   const [status, setStatus] = useState('')
+  const [shift,setShift] = useState<CashShiftFilter>('')
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [rows, setRows] = useState<CashSessionRow[]>([])
@@ -19,17 +20,17 @@ export default function CashManagement() {
   const [loading, setLoading] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { setPage(1) }, [start,end,terminal,status])
+  useEffect(() => { setPage(1) }, [start,end,terminal,status,shift])
   useEffect(() => {
     let active = true
     if (start > end) { setError('Intervalo de datas inválido.'); return }
     setLoading(true); setError('')
-    reportsService.sessions({...rangeForDates(start,end), terminal:terminal.trim()||undefined,status:status||undefined,page})
+    reportsService.sessions({...rangeForDates(start,end), terminal:terminal.trim()||undefined,status:status||undefined,shift:shift||undefined,page})
       .then(r=>{if(active){setRows(r.data);setPagination(r.pagination)}})
       .catch(e=>{if(active){setRows([]);setError(getApiError(e))}})
       .finally(()=>{if(active)setLoading(false)})
     return ()=>{active=false}
-  },[start,end,terminal,status,page,revision])
+  },[start,end,terminal,status,shift,page,revision])
   async function openDetail(id:string) {
     setError('');setDetailLoading(true)
     try { setDetail(await reportsService.session(id)) } catch(e) { setError(getApiError(e)) }
@@ -40,11 +41,13 @@ export default function CashManagement() {
     {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     {detail ? <div className="space-y-5">
       <button onClick={()=>setDetail(null)} className="flex items-center gap-2 text-sm text-[#AD4679]"><ArrowLeft size={17}/>Voltar ao histórico</button>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5"><div className="mb-4 flex items-center gap-3"><Wallet className="text-[#AD4679]"/><h2 className="text-xl font-bold">{detail.terminalCode} — {detail.status==='OPEN'?'Aberto':'Fechado'}</h2></div>
+      <section className="rounded-2xl border border-gray-200 bg-white p-5"><div className="mb-4 flex items-center gap-3"><Wallet className="text-[#AD4679]"/><h2 className="text-xl font-bold">{detail.terminalCode} — {cashShiftLabel(detail.shift)} — {detail.status==='OPEN'?'Aberto':'Fechado'}</h2></div>
         {detailLoading && <p>Atualizando...</p>}
         <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div><p className="text-gray-500">Aberto por</p><strong>{detail.openedBy.name}</strong><p>{when(detail.openedAt)}</p></div>
           <div><p className="text-gray-500">Fechado por</p><strong>{detail.closedBy?.name ?? '—'}</strong><p>{when(detail.closedAt)}</p></div>
+          <div><p className="text-gray-500">Turno</p><strong>{cashShiftLabel(detail.shift)}</strong></div>
+          <div><p className="text-gray-500">Entregador padrão</p><strong>{detail.defaultDriverName||'Não definido'}</strong></div>
           <div><p className="text-gray-500">Dinheiro inicial</p><strong>{brl(detail.settlement.openingAmount)}</strong></div>
           <div><p className="text-gray-500">Dinheiro esperado</p><strong>{brl(detail.settlement.expectedCash)}</strong></div>
           <div><p className="text-gray-500">Dinheiro declarado</p><strong>{detail.settlement.declaredCash === null ? '—' : brl(detail.settlement.declaredCash)}</strong></div>
@@ -65,9 +68,10 @@ export default function CashManagement() {
         <label className="text-xs text-gray-600">Abertura até<input className="mt-1 w-full rounded-lg border border-gray-200 p-2" type="date" value={end} onChange={e=>setEnd(e.target.value)} /></label>
         <label className="text-xs text-gray-600">Terminal<input placeholder="CAIXA-01" className="mt-1 w-full rounded-lg border border-gray-200 p-2" value={terminal} onChange={e=>setTerminal(e.target.value)} /></label>
         <label className="text-xs text-gray-600">Situação<select className="mt-1 w-full rounded-lg border border-gray-200 p-2" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos</option><option value="OPEN">Aberto</option><option value="CLOSED">Fechado</option></select></label>
+        <label className="text-xs text-gray-600">Turno<select className="mt-1 w-full rounded-lg border border-gray-200 p-2" value={shift} onChange={e=>setShift(e.target.value as CashShiftFilter)}><option value="">Todos</option><option value="MORNING">Manhã</option><option value="AFTERNOON">Tarde</option><option value="UNSPECIFIED">Não informado</option></select></label>
       </section>
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-5"><h2 className="mb-4 font-semibold">Histórico de caixas — {pagination.total} registro(s)</h2>{loading && <p className="text-sm text-gray-500">Carregando...</p>}
-        <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="py-3">Terminal</th><th>Aberto em</th><th>Aberto por</th><th>Fechado em</th><th>Fechado por</th><th>Status</th><th>Vendas</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-t border-gray-100"><td className="py-3 font-medium">{r.terminalCode}</td><td>{when(r.openedAt)}</td><td>{r.openedBy.name}</td><td>{when(r.closedAt)}</td><td>{r.closedBy?.name??'—'}</td><td className={r.status==='OPEN'?'text-green-700':'text-gray-500'}>{r.status==='OPEN'?'Aberto':'Fechado'}</td><td>{r.salesCount}</td><td><button className="rounded-lg bg-[#AD4679]/10 px-3 py-2 font-medium text-[#AD4679]" onClick={()=>void openDetail(r.id)}>Detalhes</button></td></tr>)}</tbody></table>{!loading && rows.length===0 && <p className="py-6 text-center text-gray-400">Nenhum caixa encontrado neste filtro.</p>}</div>
+        <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="py-3">Terminal</th><th>Turno</th><th>Entregador padrão</th><th>Aberto em</th><th>Aberto por</th><th>Fechado em</th><th>Fechado por</th><th>Status</th><th>Vendas</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-t border-gray-100"><td className="py-3 font-medium">{r.terminalCode}</td><td>{cashShiftLabel(r.shift)}</td><td>{r.defaultDriverName||'—'}</td><td>{when(r.openedAt)}</td><td>{r.openedBy.name}</td><td>{when(r.closedAt)}</td><td>{r.closedBy?.name??'—'}</td><td className={r.status==='OPEN'?'text-green-700':'text-gray-500'}>{r.status==='OPEN'?'Aberto':'Fechado'}</td><td>{r.salesCount}</td><td><button className="rounded-lg bg-[#AD4679]/10 px-3 py-2 font-medium text-[#AD4679]" onClick={()=>void openDetail(r.id)}>Detalhes</button></td></tr>)}</tbody></table>{!loading && rows.length===0 && <p className="py-6 text-center text-gray-400">Nenhum caixa encontrado neste filtro.</p>}</div>
         <div className="mt-4 flex items-center justify-end gap-3 text-sm"><span>Página {pagination.page} de {Math.max(1,pagination.totalPages)}</span><button disabled={page<=1} onClick={()=>setPage(p=>p-1)} className="rounded-lg border p-2 disabled:opacity-30"><ChevronLeft size={18}/></button><button disabled={page>=pagination.totalPages} onClick={()=>setPage(p=>p+1)} className="rounded-lg border p-2 disabled:opacity-30"><ChevronRight size={18}/></button></div>
       </section>
     </>}

@@ -2,10 +2,12 @@ export type ApiResponse<T> = { ok: boolean; status: number; data: T }
 export type PosLoginOperator = { name: string; username: string; cashOpen?: boolean; terminalCode?: string | null }
 export type Operator = { id: string; name: string; permissions: string[]; mustChangePassword?: boolean }
 export type Product = { id: string; code: number; barcode: string | null; name: string; unit: string; saleType: 'UNIT' | 'WEIGHT'; salePrice: string; currentStock: string; controlStock: boolean }
-export type Cash = { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; openedById: string; openedBy?: { id: string; name: string }; openingAmount: string; summary?: { expectedCash: string; sales: number; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string } }
+export type CashShift = 'MORNING' | 'AFTERNOON'
+export const cashShiftLabel = (shift?:CashShift|null) => shift === 'MORNING' ? 'Manhã' : shift === 'AFTERNOON' ? 'Tarde' : 'Não informado'
+export type Cash = { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; shift?: CashShift|null; defaultDriverName?: string|null; openedById: string; openedBy?: { id: string; name: string }; openingAmount: string; summary?: { expectedCash: string; sales: number; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string } }
 export type Sale = { id: string; number: number; totalAmount: string; createdAt: string; items: { productName: string; quantity: string }[]; payments: { method: string; amount: string }[] }
 export type CashReport = {
-  session: { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; openedAt: string; closedAt: string | null; openedBy: { name: string }; closedBy: { name: string } | null; openingAmount: string; closingDeclaredAmount: string | null };
+  session: { id: string; terminalCode: string; status: 'OPEN' | 'CLOSED'; shift?: CashShift|null; defaultDriverName?: string|null; openedAt: string; closedAt: string | null; openedBy: { name: string }; closedBy: { name: string } | null; openingAmount: string; closingDeclaredAmount: string | null };
   summary: { expectedCash: string; cashSalesAmount: string; supplyAmount: string; withdrawalAmount: string; openingAmount: string; sales: number };
   totalSalesAmount: string;
   salesCount: number;

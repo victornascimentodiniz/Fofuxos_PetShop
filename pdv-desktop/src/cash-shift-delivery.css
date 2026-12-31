@@ -1,0 +1,37 @@
+/* Abertura do turno e preparação prioritária de entregas.
+   Usa os tokens existentes do PDV nos dois temas. */
+.stitch-workspace .cash-opening-fields {display:grid;gap:10px;min-width:0}
+.stitch-workspace .cash-opening-fields>label {margin:0;color:var(--ui-text);font-weight:750}
+.stitch-workspace .cash-opening-fields>input {width:100%;box-sizing:border-box;color:var(--ui-text);background:var(--ui-surface-alt);border:1px solid var(--ui-stroke);padding:12px;border-radius:10px}
+.stitch-workspace .cash-opening-fields small {color:var(--ui-muted);line-height:1.5}
+.stitch-workspace .cash-opening-shifts {margin:4px 0;padding:0;border:0;min-width:0}
+.stitch-workspace .cash-opening-shifts legend {font-weight:750;font-size:13px;color:var(--ui-text);margin-bottom:8px}
+.stitch-workspace .cash-opening-shifts>div {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stitch-workspace .cash-opening-shifts label {display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 7px;min-height:44px;border:1px solid var(--ui-stroke);border-radius:11px;color:var(--ui-text);background:var(--ui-surface-alt);cursor:pointer;font-weight:750}
+.stitch-workspace .cash-opening-shifts label.is-selected {border-color:var(--ui-pink);box-shadow:inset 0 0 0 1px var(--ui-pink)}
+.stitch-workspace .cash-opening-shifts label:hover {border-color:var(--ui-pink)}
+.stitch-workspace .cash-opening-shifts input[type=radio] {margin:0;width:16px;height:16px;flex:0 0 auto;accent-color:#ad4679;padding:0}
+.stitch-workspace .cash-opening-shifts label:focus-within {outline:2px solid var(--ui-pink);outline-offset:2px}
+.stitch-workspace .delivery-priority {display:grid;gap:13px}
+.stitch-workspace .delivery-priority-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stitch-workspace .delivery-priority-head p {margin:5px 0 0}
+.stitch-workspace .delivery-shift-info {display:flex;gap:5px 14px;flex-wrap:wrap;font-size:12px;color:var(--ui-muted)}
+.stitch-workspace .delivery-shift-info strong {color:var(--ui-text)}
+.stitch-workspace .delivery-priority .delivery-ready-form {background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-stroke);min-width:0;padding:16px;border-radius:14px}
+.stitch-workspace .delivery-ready-form-title {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.stitch-workspace .delivery-ready-form-title h3 {margin:0}
+.stitch-workspace .delivery-ready-form-title>strong {color:var(--ui-green);font-size:13px}
+.stitch-workspace .delivery-ready-fields {display:grid;grid-template-columns:minmax(180px,.65fr) minmax(260px,1.35fr);gap:12px;align-items:start}
+.stitch-workspace .delivery-priority .delivery-ready-fields label {min-width:0;margin:0}
+.stitch-workspace .delivery-priority .delivery-ready-fields input {width:100%;min-width:0}
+.stitch-workspace .delivery-priority .delivery-use-default {justify-self:start;max-width:100%;white-space:normal}
+.stitch-workspace .delivery-ready-submit {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;padding:12px;background:var(--ui-surface-alt);border:1px solid var(--ui-stroke);border-radius:12px}
+.stitch-workspace .delivery-ready-submit span {display:grid;gap:4px;font-size:12px;color:var(--ui-muted)}
+.stitch-workspace .delivery-ready-submit strong {font-size:22px;color:var(--ui-text)}
+.stitch-workspace .delivery-ready-submit .bath-btn {min-height:42px;min-width:160px;justify-content:center}
+.stitch-workspace .delivery-ready-form>small {color:var(--ui-muted);line-height:1.5}
+.stitch-workspace.stitch-dark .cash-opening-fields>input {border-color:#59748e}
+.stitch-workspace.stitch-dark .cash-opening-shifts label {border-color:#59748e}
+.stitch-workspace.stitch-dark .cash-opening-shifts label.is-selected {background:#422b43;border-color:#e99cc5}
+.stitch-workspace.stitch-dark .cash-opening-shifts label:hover {border-color:#e99cc5}
+@media(max-width:760px){.stitch-workspace .delivery-ready-fields {grid-template-columns:minmax(0,1fr)}}

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { CashShift } from '../../generated/prisma/enums';
 
 export class TerminalDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim().toUpperCase() : value)
@@ -13,6 +14,13 @@ export class OpenCashDto extends TerminalDto {
   @IsString()
   @Matches(/^\d{1,12}(\.\d{1,2})?$/, { message: 'Valor de abertura inválido; use até duas casas decimais.' })
   openingAmount!: string;
+
+  @IsEnum(CashShift, { message: 'Selecione o turno da manhã ou da tarde.' })
+  shift!: CashShift;
+
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @IsOptional() @IsString() @MaxLength(120)
+  defaultDriverName?: string;
 
   @IsOptional() @IsString() @MaxLength(2000)
   notes?: string;

@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 const D = Prisma.Decimal;
 const speciesOptions = ['DOG', 'CAT'];
 const sizes = ['SMALL', 'MEDIUM', 'LARGE', 'GIANT'];
+const liquidUnits = ['L', 'ML'] as const;
+function isLiquid(unit: string) { return unit === 'L' || unit === 'ML'; }
 
 function amount(value: unknown, allowZero = false): Prisma.Decimal {
   if (typeof value !== 'string' || !/^\d{1,11}(\.\d{1,3})?$/.test(value)) {
@@ -16,11 +18,13 @@ function amount(value: unknown, allowZero = false): Prisma.Decimal {
   return n;
 }
 function asStock(ml: Prisma.Decimal, unit: string): Prisma.Decimal {
+  if (!isLiquid(unit)) throw new BadRequestException('Esta operação é exclusiva para insumos em L ou ML. Use Estoque para produtos em UN.');
   const result = unit === 'L' ? ml.div(1000) : ml;
   if (result.decimalPlaces() > 3) throw new BadRequestException('Para estoque em litros, informe mililitros inteiros (resolucao minima de 1 mL).');
   return result;
 }
 function asMl(stock: Prisma.Decimal, unit: string) {
+  if (!isLiquid(unit)) throw new BadRequestException('Conversão de volume exige L ou ML.');
   return unit === 'L' ? stock.mul(1000) : stock;
 }
 function parseDate(value: string | undefined, end: boolean) {
@@ -42,11 +46,11 @@ export class SuppliesService {
     });
     return products.map(p => ({
       id: p.id, name: p.name, active: p.active, unit: p.unit,
-      stock: p.currentStock.toFixed(3), stockMl: asMl(p.currentStock, p.unit).toFixed(3),
+      stock: p.currentStock.toFixed(3), stockMl: isLiquid(p.unit) ? asMl(p.currentStock, p.unit).toFixed(3) : null,
       packageVolumeMl: p.packageVolumeMl?.toFixed(3) ?? null,
       costPerUnit: p.costPrice.toFixed(4),
-      costPerMl: p.costPrice.div(p.unit === 'L' ? 1000 : 1).toFixed(6),
-      rules: p.supplyRules.map(r => ({ id: r.id, species: r.species, size: r.size,
+      costPerMl: isLiquid(p.unit) ? p.costPrice.div(p.unit === 'L' ? 1000 : 1).toFixed(6) : null,
+      rules: (isLiquid(p.unit) ? p.supplyRules : []).map(r => ({ id: r.id, species: r.species, size: r.size,
         quantityMl: r.quantityMl.toFixed(3), active: r.active })),
     }));
   }
@@ -82,7 +86,7 @@ export class SuppliesService {
     // Sem peso registrado, nao adivinhar porte: operador pode usar registro manual.
     if (!size) return;
     const rules = await tx.supplyConsumptionRule.findMany({
-      where: { species, size, active: true, product: { active: true, usageType: 'INTERNAL', controlStock: true } },
+      where: { species, size, active: true, product: { active: true, usageType: 'INTERNAL', controlStock: true, unit: { in: [...liquidUnits] } } },
       include: { product: true },
     });
     for (const rule of rules) {
@@ -157,13 +161,13 @@ export class SuppliesService {
     if (gte && lte && gte > lte) throw new BadRequestException('Periodo invalido.');
     const where = { createdAt: { gte, lte } };
     const [products, consumption, counts, incoming, visits] = await Promise.all([
-      this.db.product.findMany({ where: { usageType: 'INTERNAL' }, select: {
+      this.db.product.findMany({ where: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } }, select: {
         id: true, name: true, unit: true, costPrice: true, currentStock: true } }),
-      this.db.bathConsumption.findMany({ where: { ...where, product: { usageType: 'INTERNAL' } }, select: {
+      this.db.bathConsumption.findMany({ where: { ...where, product: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } } }, select: {
         productId: true, quantityMl: true, unitCost: true, stockQuantity: true, source: true } }),
-      this.db.supplyCount.findMany({ where, select: { productId: true, differenceMl: true, unitCost: true } }),
+      this.db.supplyCount.findMany({ where: { ...where, product: { unit: { in: [...liquidUnits] } } }, select: { productId: true, differenceMl: true, unitCost: true } }),
       this.db.stockMovement.findMany({ where: { ...where, type: { in: ['ENTRY', 'PURCHASE'] },
-        product: { usageType: 'INTERNAL' } }, select: { productId: true, quantity: true, unitCost: true } }),
+        product: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } } }, select: { productId: true, quantity: true, unitCost: true } }),
       this.db.bathVisit.count({ where: { ...where, bath: true, status: { not: 'CANCELLED' } } }),
     ]);
     return { baths: visits, products: products.map(p => {

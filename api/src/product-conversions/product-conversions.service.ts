@@ -5,7 +5,7 @@ import { ProductConversionDto } from './dto/product-conversion.dto';
 
 const PRODUCT_SELECT = {
   id: true, code: true, name: true, barcode: true,
-  unit: true, saleType: true, active: true, controlStock: true, currentStock: true,
+  unit: true, saleType: true, usageType: true, active: true, controlStock: true, currentStock: true,
   category: { select: { id: true, name: true } },
   brand: { select: { id: true, name: true } },
 } as const;
@@ -27,11 +27,11 @@ export class ProductConversionsService {
   }
 
   private eligibleSource(product: ProductRecord) {
-    return product.active && product.controlStock && product.unit === 'UN' && product.saleType === 'UNIT';
+    return product.usageType === 'RETAIL' && product.active && product.controlStock && product.unit === 'UN' && product.saleType === 'UNIT';
   }
 
   private eligibleDestination(product: ProductRecord) {
-    return product.active && product.controlStock && ((product.unit === 'UN' && product.saleType === 'UNIT') || (product.unit === 'KG' && product.saleType === 'WEIGHT'));
+    return product.usageType === 'RETAIL' && product.active && product.controlStock && ((product.unit === 'UN' && product.saleType === 'UNIT') || (product.unit === 'KG' && product.saleType === 'WEIGHT'));
   }
 
   private formatConversion(conversion: ConversionRecord) {
@@ -107,7 +107,7 @@ export class ProductConversionsService {
     if (!this.eligibleSource(source)) throw new BadRequestException('Produto de origem inapto ao fracionamento.');
     const term = search?.trim();
     const where: Prisma.ProductWhereInput = {
-      id: { not: sourceProductId }, active: true, controlStock: true,
+      id: { not: sourceProductId }, active: true, controlStock: true, usageType: 'RETAIL',
       AND: [{ OR: [{ unit: 'UN', saleType: 'UNIT' }, { unit: 'KG', saleType: 'WEIGHT' }] }],
     };
     if (term) {

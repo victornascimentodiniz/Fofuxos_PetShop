@@ -1,4 +1,5 @@
 import api from './api'
+import type { CashShiftFilter } from '../types/reports'
 
 export type ReportKind =
   | 'sales' | 'payments' | 'ticket' | 'cash' | 'operators'
@@ -19,7 +20,7 @@ export interface AnalyticsReport {
   notes: string[]
   count: number
 }
-export type AnalyticsFilters = { start: string; end: string; terminal?: string; operatorId?: string }
+export type AnalyticsFilters = { start: string; end: string; terminal?: string; operatorId?: string; shift?: CashShiftFilter }
 
 export async function fetchReportOperators() {
   const { data } = await api.get<{ id: string; name: string }[]>('/analytics-reports/operators/list')
@@ -42,7 +43,7 @@ export const reportGroups: { label: string; items: { kind: ReportKind; title: st
     { kind: 'roles', title: 'Por cargo / perfil', description: 'Perfil atual do operador' },
   ] },
   { label: 'Caixa', items: [
-    { kind: 'cash', title: 'Por caixa', description: 'Fundo, sangrias, suprimentos e fechamento' },
+    { kind: 'cash', title: 'Caixa por turno', description: 'Manhã e tarde, entregadores, vendas e fechamento' },
   ] },
   { label: 'Produtos e clientes', items: [
     { kind: 'customers-products', title: 'Por cliente / produto', description: 'Itens de cada venda' },

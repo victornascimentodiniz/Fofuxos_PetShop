@@ -68,10 +68,10 @@ function money(value: string) {
 function stock(value: string, product: Product) {
   return Number(value).toLocaleString('pt-BR', {
     minimumFractionDigits:
-      product.saleType === 'WEIGHT' ? 3 : 0,
+      product.unit === 'UN' ? 0 : 3,
 
     maximumFractionDigits:
-      product.saleType === 'WEIGHT' ? 3 : 0,
+      product.unit === 'UN' ? 0 : 3,
   })
 }
 
@@ -771,9 +771,7 @@ export default function Products() {
                           <Package size={16} />
                         )}
 
-                        {product.saleType === 'WEIGHT'
-                          ? 'Por kg'
-                          : 'Unidade'}
+                        {product.usageType === 'INTERNAL' ? `Uso interno · ${product.unit}` : product.saleType === 'WEIGHT' ? 'Por kg' : 'Unidade'}
                       </span>
                     </td>
 
@@ -958,7 +956,7 @@ export default function Products() {
 
       {/* FORMULARIO */}
 
-      {modalOpen && createPortal(
+      {modalOpen && (
         <ProductForm
           product={editingProduct}
           options={options}
@@ -966,8 +964,8 @@ export default function Products() {
           canChangePrice={canChangePrice}
           onClose={closeForm}
           onSave={saveProduct}
-        />,
-        document.body,
+          onCatalogCreated={(type,item)=>setOptions(old=>({...old,[type]:[...old[type].filter(option=>option.id!==item.id),item].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))}))}
+        />
       )}
 
       {/* CONFIRMACAO DE STATUS */}

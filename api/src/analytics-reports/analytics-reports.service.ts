@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cashShiftFilter, cashShiftLabel } from '../pos/cash-shift';
 
 // Somente leitura: nenhum relatório cria venda, movimenta estoque ou altera caixa.
 type ReportKind =
@@ -9,7 +10,7 @@ type ReportKind =
   | 'costs' | 'courtesies' | 'roles' | 'weighted-products'
   | 'bath' | 'deliveries';
 
-type Filters = { start?: string; end?: string; terminal?: string; operatorId?: string };
+type Filters = { start?: string; end?: string; terminal?: string; operatorId?: string; shift?: string };
 type Cell = string | number | null;
 type ReportRow = Record<string, Cell>;
 type Col = { key: string; label: string; format?: 'money' | 'number' | 'date' | 'quantity' | 'percent' };
@@ -19,7 +20,7 @@ const reports: Record<ReportKind, { title: string; description: string }> = {
   sales: { title: 'Vendas realizadas', description: 'Vendas concluídas no período, por origem e pagamento.' },
   payments: { title: 'Tipo de recebimento', description: 'Distribuição do valor efetivamente recebido por forma de pagamento.' },
   ticket: { title: 'Ticket médio', description: 'Quantidade de vendas, faturamento e valor médio por dia.' },
-  cash: { title: 'Por caixa', description: 'Turnos de caixa, entradas, retiradas e saldo esperado.' },
+  cash: { title: 'Caixa por turno', description: 'Aberturas da manhã e da tarde, entregadores, vendas e conferência de caixa.' },
   operators: { title: 'Por operador', description: 'Faturamento e descontos por responsável pela venda.' },
   'delivery-discounts': { title: 'Descontos em entregas', description: 'Descontos das vendas vinculadas a entregas externas.' },
   'customers-products': { title: 'Cliente / produto', description: 'Itens vendidos e identificação do tutor quando vinculados a atendimento pet.' },
@@ -86,9 +87,11 @@ export class AnalyticsReportsService {
 
     // Turnos têm a própria janela de abertura. Não misturar datas de venda com datas de abertura.
     if (kind === 'cash') {
+      const shift = cashShiftFilter(filters.shift);
       const sessions = await this.limited('Caixas', this.prisma.cashSession.findMany({
         where: { openedAt: window, ...(terminal ? { terminalCode: terminal } : {}),
-          ...(filters.operatorId ? { openedById: filters.operatorId } : {}) },
+          ...(filters.operatorId ? { openedById: filters.operatorId } : {}),
+          ...(shift !== undefined ? { shift } : {}) },
         orderBy: { openedAt: 'desc' }, take: 5001,
         include: { openedBy: { select: { name: true } }, closedBy: { select: { name: true } },
           sales: { where: { status: 'COMPLETED' }, select: { totalAmount: true } },
@@ -97,7 +100,7 @@ export class AnalyticsReportsService {
       const rows = sessions.map((s) => {
         const movement = (type: string) => round(s.movements.filter((m) => m.type === type).reduce((a, m) => a + num(m.amount), 0));
         const expected = round(num(s.openingAmount) + movement('SUPPLY') + movement('CASH_SALE') - movement('WITHDRAWAL') - movement('CASH_REFUND'));
-        return { terminal: s.terminalCode, opening: iso(s.openedAt), closing: iso(s.closedAt),
+        return { terminal: s.terminalCode, shift: cashShiftLabel(s.shift), driver: s.defaultDriverName ?? '—', opening: iso(s.openedAt), closing: iso(s.closedAt),
           operator: s.openedBy.name, status: s.status === 'OPEN' ? 'Aberto' : 'Fechado',
           count: s.sales.length, revenue: round(s.sales.reduce((a, x) => a + num(x.totalAmount), 0)),
           supply: movement('SUPPLY'), withdrawal: movement('WITHDRAWAL'),
@@ -106,7 +109,7 @@ export class AnalyticsReportsService {
         };
       });
       return this.result(kind, rows, [
-        { key: 'terminal', label: 'Caixa' }, { key: 'opening', label: 'Abertura', format: 'date' },
+        { key: 'terminal', label: 'Caixa' }, { key: 'shift', label: 'Turno' }, { key: 'driver', label: 'Entregador padrão' }, { key: 'opening', label: 'Abertura', format: 'date' },
         { key: 'closing', label: 'Fechamento', format: 'date' }, { key: 'operator', label: 'Abertura por' },
         { key: 'status', label: 'Situação' }, { key: 'count', label: 'Vendas', format: 'number' },
         { key: 'revenue', label: 'Vendido', format: 'money' }, { key: 'openingAmount', label: 'Fundo', format: 'money' },
@@ -116,9 +119,12 @@ export class AnalyticsReportsService {
       ], [
         { label: 'Turnos', value: rows.length },
         { label: 'Faturamento dos turnos', value: round(rows.reduce((a, r) => a + r.revenue, 0)), format: 'money' },
+        { label: 'Faturamento da manhã', value: round(rows.filter(r => r.shift === 'Manhã').reduce((a, r) => a + r.revenue, 0)), format: 'money' },
+        { label: 'Faturamento da tarde', value: round(rows.filter(r => r.shift === 'Tarde').reduce((a, r) => a + r.revenue, 0)), format: 'money' },
+        ...(rows.some(r => r.shift === 'Não informado') ? [{ label: 'Faturamento sem turno informado', value: round(rows.filter(r => r.shift === 'Não informado').reduce((a, r) => a + r.revenue, 0)), format: 'money' as const }] : []),
         { label: 'Sangrias', value: round(rows.reduce((a, r) => a + r.withdrawal, 0)), format: 'money' },
         { label: 'Suprimentos', value: round(rows.reduce((a, r) => a + r.supply, 0)), format: 'money' },
-      ], ['Filtro de período pela abertura do caixa. O faturamento considera o turno completo, mesmo quando atravessa a meia-noite.']);
+      ], ['Filtro de período pela abertura do caixa. O faturamento considera o turno completo, mesmo quando atravessa a meia-noite.', 'O turno é definido na abertura, não calculado pelo horário. Caixas antigos sem classificação aparecem como Não informado.']);
     }
 
     if (kind === 'bath') {

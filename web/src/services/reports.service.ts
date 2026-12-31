@@ -1,7 +1,8 @@
 import api from './api'
-import type { CashDetail, CashSessionRow, DashboardData, Paged, Sale, SalesPage, FinancialSummary } from '../types/reports'
+import type { CashShiftFilter, CashDetail, CashSessionRow, DashboardData, Paged, Sale, SalesPage, FinancialSummary } from '../types/reports'
 
-export interface ReportFilters { start?: string; end?: string; terminal?: string; status?: string; operatorId?: string; page?: number; limit?: number }
+export interface ReportFilters { shift?: CashShiftFilter; start?: string; end?: string; terminal?: string; status?: string; operatorId?: string; page?: number; limit?: number }
+export const cashShiftLabel = (shift?:CashShiftFilter|null) => shift === 'MORNING' ? 'Manhã' : shift === 'AFTERNOON' ? 'Tarde' : 'Não informado'
 export const reportsService = {
   async financialSummary(filters: ReportFilters) {
     const { data } = await api.get<FinancialSummary>('/management-reports/financial-summary', { params: filters })

@@ -1,3 +1,4 @@
+import ModalPortal from '../components/layout/ModalPortal'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity, ArrowDownToLine, CalendarDays, ChevronLeft, ChevronRight,
@@ -147,11 +148,11 @@ export default function Audit() {
         </tbody></table></div>}
       <footer className="audit-pagination"><span>Página {page} de {Math.max(1,totalPages)} · 25 registros por página</span><div><button type="button" disabled={page<=1||loading} onClick={()=>setPage(v=>v-1)}><ChevronLeft size={17}/> Anterior</button><button type="button" disabled={page>=totalPages||loading} onClick={()=>setPage(v=>v+1)}>Próxima <ChevronRight size={17}/></button></div></footer>
     </section>
-    {selected&&<div className="audit-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}><section role="dialog" aria-modal="true" aria-label="Detalhes da auditoria" className="audit-dialog">
+    {selected&&<ModalPortal scope="audit-page"><div className="audit-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}><section role="dialog" aria-modal="true" aria-label="Detalhes da auditoria" className="audit-dialog">
       <header><div><p className="audit-eyebrow"><ShieldCheck size={14}/> REGISTRO DE AUDITORIA</p><h2>Detalhes da atividade</h2></div><button type="button" aria-label="Fechar" onClick={()=>setSelected(null)}><X size={20}/></button></header>
       <div className="audit-dialog-content"><span className={`audit-tag audit-tag-${section(selected)}`}>{labelAction(selected.action)}</span><h3>{selected.description}</h3><p className="audit-dialog-date"><Clock3 size={15}/>{dateTime(selected.createdAt)}</p>
         <dl>{fields.map(field=><div key={field.title}><dt>{field.title}</dt><dd>{field.value??'Não informado'}</dd></div>)}</dl><p className="audit-footnote">Este histórico mostra somente os dados gravados pela aplicação no momento da operação. Não é uma trilha de alterações de cada campo.</p></div>
       <footer><button type="button" className="audit-btn audit-btn-primary" onClick={()=>setSelected(null)}>Fechar detalhes</button></footer>
-    </section></div>}
+    </section></div></ModalPortal>}
   </div>
 }

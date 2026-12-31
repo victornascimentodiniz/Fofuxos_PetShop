@@ -22,7 +22,8 @@ export class AnalyticsReportsController {
     @Query('end') end?: string,
     @Query('terminal') terminal?: string,
     @Query('operatorId') operatorId?: string,
+    @Query('shift') shift?: string,
   ) {
-    return this.reports.generate(kind, { start, end, terminal, operatorId });
+    return this.reports.generate(kind, { start, end, terminal, operatorId, shift });
   }
 }

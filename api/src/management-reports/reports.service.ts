@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cashShiftFilter, cashShiftLabel } from '../pos/cash-shift';
 
 const D = Prisma.Decimal;
 const zero = () => new D(0);
@@ -79,17 +80,19 @@ export class ReportsService {
     };
   }
 
-  async sessions(start?: string, end?: string, terminal?: string, status?: string, pageText?: string, limitText?: string) {
+  async sessions(start?: string, end?: string, terminal?: string, status?: string, pageText?: string, limitText?: string, rawShift?: string) {
+    const shift = cashShiftFilter(rawShift);
     const { page, limit, skip } = this.paging(pageText, limitText);
     if (status && !['OPEN', 'CLOSED'].includes(status)) throw new BadRequestException('Status inválido.');
     const where: Prisma.CashSessionWhereInput = {
       openedAt: this.range(start, end),
       ...(this.terminal(terminal) ? { terminalCode: this.terminal(terminal) } : {}),
       ...(status ? { status: status as 'OPEN' | 'CLOSED' } : {}),
+      ...(shift !== undefined ? { shift } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.cashSession.findMany({ where, skip, take: limit, orderBy: { openedAt: 'desc' },
-        select: { id: true, terminalCode: true, openedAt: true, closedAt: true, status: true,
+        select: { id: true, terminalCode: true, openedAt: true, closedAt: true, status: true, shift: true, defaultDriverName: true,
           openingAmount: true, closingDeclaredAmount: true,
           openedBy: { select: { id: true, name: true } }, closedBy: { select: { id: true, name: true } },
           _count: { select: { sales: true } },
@@ -102,7 +105,7 @@ export class ReportsService {
 
   async session(id: string) {
     const row = await this.prisma.cashSession.findUnique({ where: { id },
-      select: { id: true, terminalCode: true, openedAt: true, closedAt: true, status: true,
+      select: { id: true, terminalCode: true, openedAt: true, closedAt: true, status: true, shift: true, defaultDriverName: true,
         openingAmount: true, closingDeclaredAmount: true, notes: true,
         openedBy: { select: { id: true, name: true } }, closedBy: { select: { id: true, name: true } },
         movements: { orderBy: { createdAt: 'asc' }, select: { id: true, type: true, amount: true, reason: true, notes: true, createdAt: true,
@@ -236,15 +239,16 @@ export class ReportsService {
     return this.csv(rows);
   }
 
-  async exportCashSessions(start?: string, end?: string, terminal?: string, status?: string) {
+  async exportCashSessions(start?: string, end?: string, terminal?: string, status?: string, rawShift?: string) {
+    const shift = cashShiftFilter(rawShift);
     if (status && !['OPEN', 'CLOSED'].includes(status)) throw new BadRequestException('Situação inválida.');
     const code = this.terminal(terminal);
     const max = 5000;
     const sessions = await this.prisma.cashSession.findMany({
       where: { openedAt: this.range(start, end), ...(code ? { terminalCode: code } : {}),
-        ...(status ? { status: status as 'OPEN' | 'CLOSED' } : {}) },
+        ...(status ? { status: status as 'OPEN' | 'CLOSED' } : {}), ...(shift !== undefined ? { shift } : {}) },
       orderBy: { openedAt: 'desc' }, take: max + 1,
-      select: { id: true, terminalCode: true, status: true, openedAt: true, closedAt: true,
+      select: { id: true, terminalCode: true, status: true, shift: true, defaultDriverName: true, openedAt: true, closedAt: true,
         openingAmount: true, closingDeclaredAmount: true,
         openedBy: { select: { name: true } }, closedBy: { select: { name: true } } },
     });
@@ -259,7 +263,7 @@ export class ReportsService {
     const movement = (id: string, type: string) => movementMap.get(`${id}/${type}`) ?? zero();
     const salesMap = new Map(sales.map((s) => [s.cashSessionId, s]));
     const rows: (string | number | null | undefined)[][] = [[
-      'Terminal', 'Situação', 'Data/hora abertura', 'Aberto por', 'Valor inicial',
+      'Terminal', 'Turno', 'Entregador padrão', 'Situação', 'Data/hora abertura', 'Aberto por', 'Valor inicial',
       'Data/hora fechamento', 'Fechado por', 'Suprimentos', 'Sangrias',
       'Vendas em dinheiro', 'Estornos em dinheiro', 'Dinheiro esperado',
       'Dinheiro declarado', 'Diferença', 'Quantidade de vendas', 'Total de vendas',
@@ -267,7 +271,7 @@ export class ReportsService {
     for (const s of sessions) {
       const expected = s.openingAmount.plus(movement(s.id, 'SUPPLY')).plus(movement(s.id, 'CASH_SALE'))
         .minus(movement(s.id, 'WITHDRAWAL')).minus(movement(s.id, 'CASH_REFUND'));
-      rows.push([s.terminalCode, s.status, this.csvDate(s.openedAt), s.openedBy.name, money(s.openingAmount),
+      rows.push([s.terminalCode, cashShiftLabel(s.shift), s.defaultDriverName ?? '', s.status, this.csvDate(s.openedAt), s.openedBy.name, money(s.openingAmount),
         this.csvDate(s.closedAt), s.closedBy?.name,
         money(movement(s.id, 'SUPPLY')), money(movement(s.id, 'WITHDRAWAL')),
         money(movement(s.id, 'CASH_SALE')), money(movement(s.id, 'CASH_REFUND')), money(expected),

@@ -19,8 +19,8 @@ export class ReportsController {
   @RequirePermissions('sales.view')
   sessions(@Query('start') start?: string, @Query('end') end?: string,
     @Query('terminal') terminal?: string, @Query('status') status?: string,
-    @Query('page') page?: string, @Query('limit') limit?: string) {
-    return this.reports.sessions(start, end, terminal, status, page, limit);
+    @Query('page') page?: string, @Query('limit') limit?: string, @Query('shift') shift?: string) {
+    return this.reports.sessions(start, end, terminal, status, page, limit, shift);
   }
 
   @Get('cash-sessions/:id')
@@ -59,8 +59,8 @@ export class ReportsController {
   @Header('Content-Disposition', 'attachment; filename="fofuxos-caixas.csv"')
   @RequirePermissions('sales.view')
   exportCashSessions(@Query('start') start?: string, @Query('end') end?: string,
-    @Query('terminal') terminal?: string, @Query('status') status?: string) {
-    return this.reports.exportCashSessions(start, end, terminal, status);
+    @Query('terminal') terminal?: string, @Query('status') status?: string, @Query('shift') shift?: string) {
+    return this.reports.exportCashSessions(start, end, terminal, status, shift);
   }
 
   @Get('sales/:id')

@@ -1,3 +1,4 @@
+import ModalPortal from '../components/layout/ModalPortal'
 
 import {
   useCallback,
@@ -692,7 +693,7 @@ function CatalogContent({
       {/* MODAL DE CADASTRO E EDICAO */}
 
       {modal && (
-        <div className="catalog-modal-overlay">
+        <ModalPortal scope="catalog-page fx-catalog"><div className="catalog-modal-overlay">
 
           <section
             className="catalog-modal"
@@ -840,13 +841,13 @@ function CatalogContent({
 
           </section>
 
-        </div>
+        </div></ModalPortal>
       )}
 
       {/* MODAL DE CONFIRMACAO */}
 
       {statusTarget && (
-        <div className="catalog-modal-overlay">
+        <ModalPortal scope="catalog-page fx-catalog"><div className="catalog-modal-overlay">
 
           <section
             className="catalog-modal"
@@ -956,7 +957,7 @@ function CatalogContent({
 
           </section>
 
-        </div>
+        </div></ModalPortal>
       )}
 
     </div>

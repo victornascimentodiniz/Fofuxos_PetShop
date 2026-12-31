@@ -2,6 +2,10 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, BathVisitStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SuppliesService } from '../supplies/supplies.service';
+import {
+  standardBathServiceKeys as serviceKeys, isCustomBathServiceKey, isBathServiceBinding,
+  resolveBathServiceSelection, buildBathServiceCatalog, buildBathServiceOptions,
+} from './bath-service-catalog';
 
 export interface VisitDto {
   petId: string;
@@ -12,16 +16,17 @@ export interface VisitDto {
   perfume?: boolean;
   ears?: boolean;
   hydration?: boolean;
+  // Novo contrato: seleção dinâmica. As opções booleanas antigas continuam aceitas.
+  serviceKeys?: string[];
   notes?: string;
   size?: string; // exigido somente quando peso do pet não está cadastrado
   terminalCode: string;
   fulfillmentMode?: 'PICKUP' | 'DELIVERY';
 }
 export interface VisitStatusDto { status: BathVisitStatus; bayId?: string | null }
+export interface TransferBayDto { terminalCode: string; fromBayId: string | null; toBayId: string | null }
 export interface ConsumptionDto { requestKey: string; productId: string; quantityMl: number }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const serviceKeys = ['bath','grooming','nails','perfume','ears','hydration'] as const;
-type ServiceKey = typeof serviceKeys[number];
 const sizes = ['SMALL','MEDIUM','LARGE','GIANT'] as const;
 const speciesOptions = ['DOG','CAT'] as const;
 function normalizedSpecies(value: string): 'DOG' | 'CAT' {
@@ -69,32 +74,62 @@ export class BathService {
     const scope: Prisma.BathVisitWhereInput = terminalCode ? (session ? {
       OR: [{ cashSessionId: session.id }, { cashSessionId: null, createdAt: { gte: session.openedAt }, createdById: session.openedById }],
     } : { id: { in: [] } }) : {};
-    const [bays, visits] = await Promise.all([
+    const [bays, visits, activeOccupancy] = await Promise.all([
       this.db.bathBay.findMany({ where: { active: true }, orderBy: { number: 'asc' } }),
       this.db.bathVisit.findMany({ where: { ...scope, status: { in: occupied }, deliveryOrder: null }, include: visitInclude, orderBy: { createdAt: 'asc' } }),
+      // A ocupação física é global; não expor dados de pets de outro caixa.
+      this.db.bathVisit.findMany({ where: { bayId: { not: null }, status: { in: occupied } }, select: { bayId: true } }),
     ]);
-    return { bays, visits };
+    const occupiedBayIds = activeOccupancy.flatMap(entry => entry.bayId ? [entry.bayId] : []);
+    return { bays, visits, occupiedBayIds };
   }
 
   async rates() {
     const [rates, products] = await Promise.all([
       this.db.bathServiceRate.findMany({ include: { product: { select: { name: true, salePrice: true, active: true, controlStock: true } } }, orderBy: [{ serviceKey: 'asc' }, { species: 'asc' }, { size: 'asc' }] }),
-      this.db.product.findMany({ where: { active: true, controlStock: false, saleType: 'UNIT', unit: 'UN', }, select: { id: true, name: true, salePrice: true }, orderBy: { name: 'asc' }, take: 250 }),
+      this.db.product.findMany({ where: { active: true, controlStock: false, saleType: 'UNIT', unit: 'UN' }, select: { id: true, name: true, description: true, isService: true, salePrice: true }, orderBy: { name: 'asc' } }),
     ]);
-    return { rates, products };
+    return { rates, products, services: buildBathServiceCatalog(products, rates) };
+  }
+
+  async serviceOptions() {
+    const rates = await this.db.bathServiceRate.findMany({
+      where: { active: true },
+      include: { product: { select: { id: true, name: true, active: true, controlStock: true, unit: true, saleType: true, isService: true } } },
+      orderBy: [{ species: 'asc' }, { size: 'asc' }],
+    });
+    return buildBathServiceOptions(rates);
+  }
+
+  private async rateProduct(tx: Prisma.TransactionClient, serviceKey: string, productId: string) {
+    const product = await tx.product.findFirst({ where: { id: productId, active: true, controlStock: false, unit: 'UN', saleType: 'UNIT' } });
+    if (!product || (isCustomBathServiceKey(serviceKey) && !product.isService)) {
+      throw new BadRequestException('Vincule um serviço ativo do catálogo, por unidade e sem controle de estoque.');
+    }
+    // Um produto personalizado não pode também representar uma tarifa clássica.
+    const conflict = await tx.bathServiceRate.findFirst({
+      where: {
+        productId,
+        serviceKey: isCustomBathServiceKey(serviceKey)
+          ? { not: serviceKey }
+          : { not: serviceKey, startsWith: 'custom_' },
+      },
+      select: { serviceKey: true },
+    });
+    if (conflict) throw new ConflictException('Este produto já está configurado em outro tipo de serviço. Escolha o serviço existente.');
+    return product;
   }
 
   async saveRateTable(data: { serviceKey: string; species: string; productId: string; prices: Record<string, string | number> }, userId: string, ipAddress?: string) {
-    if (!data || !serviceKeys.includes(data.serviceKey as ServiceKey) || !speciesOptions.includes(data.species as typeof speciesOptions[number]) || !uuid.test(data.productId || '')) {
+    if (!data || !isBathServiceBinding(data.serviceKey, data.productId) || !speciesOptions.includes(data.species as typeof speciesOptions[number]) || !uuid.test(data.productId || '')) {
       throw new BadRequestException('Serviço, espécie ou produto inválido.');
     }
     if (!data.prices || typeof data.prices !== 'object' || Array.isArray(data.prices) || Object.keys(data.prices).sort().join(',') !== [...sizes].sort().join(',')) {
       throw new BadRequestException('Informe os quatro preços: pequeno, médio, grande e gigante.');
     }
     const parsed = sizes.map(size => ({ size, price: validPrice(data.prices[size]) }));
-    return this.db.$transaction(async tx => {
-      const product = await tx.product.findFirst({ where: { id: data.productId, active: true, controlStock: false, unit: 'UN', saleType: 'UNIT', } });
-      if (!product) throw new BadRequestException('Cadastre o serviço uma única vez em Produtos, com unidade UN e sem controle de estoque.');
+    return this.retry(() => this.db.$transaction(async tx => {
+      const product = await this.rateProduct(tx, data.serviceKey, data.productId);
       const rates = [];
       for (const { size, price } of parsed) {
         rates.push(await tx.bathServiceRate.upsert({ where: { serviceKey_species_size: { serviceKey: data.serviceKey, species: data.species, size } },
@@ -104,17 +139,16 @@ export class BathService {
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_RATE_UPDATED', entity: 'BathServiceRate',
         description: `Tabela de ${data.serviceKey}/${data.species} atualizada (4 portes) para o serviço ${product.name}.` } });
       return { rates };
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
   async setRate(data: { serviceKey: string; species?: string; size: string; productId: string; price?: string | number }, userId: string, ipAddress?: string) {
     const species = data?.species ?? 'DOG';
-    if (!data || !serviceKeys.includes(data.serviceKey as ServiceKey) || !speciesOptions.includes(species as typeof speciesOptions[number]) || !sizes.includes(data.size as typeof sizes[number]) || !uuid.test(data.productId || '')) {
+    if (!data || !isBathServiceBinding(data.serviceKey, data.productId) || !speciesOptions.includes(species as typeof speciesOptions[number]) || !sizes.includes(data.size as typeof sizes[number]) || !uuid.test(data.productId || '')) {
       throw new BadRequestException('Serviço, espécie, porte ou produto inválido.');
     }
-    return this.db.$transaction(async tx => {
-      const product = await tx.product.findFirst({ where: { id: data.productId, active: true, controlStock: false, unit: 'UN', saleType: 'UNIT', } });
-      if (!product) throw new BadRequestException('Cadastre o serviço uma única vez em Produtos, sem controle de estoque.');
+    return this.retry(() => this.db.$transaction(async tx => {
+      const product = await this.rateProduct(tx, data.serviceKey, data.productId);
       const price = validPrice(data.price ?? product.salePrice.toString());
       const rate = await tx.bathServiceRate.upsert({ where: { serviceKey_species_size: { serviceKey: data.serviceKey, species, size: data.size } },
         create: { serviceKey: data.serviceKey, species, size: data.size, productId: data.productId, unitPrice: price },
@@ -122,7 +156,7 @@ export class BathService {
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_RATE_UPDATED', entity: 'BathServiceRate', entityId: rate.id,
         description: `Tarifa ${data.serviceKey}/${species}/${data.size} de ${product.name} configurada em R$ ${price.toFixed(2)}.` } });
       return rate;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
   /**
@@ -216,9 +250,9 @@ export class BathService {
     if (typeof data.terminalCode !== 'string') throw new BadRequestException('Terminal não informado.');
     if (data.bayId != null && (typeof data.bayId !== 'string' || !uuid.test(data.bayId))) throw new BadRequestException('Baia inválida.');
     if (data.notes != null && (typeof data.notes !== 'string' || data.notes.length > 2000)) throw new BadRequestException('Observações inválidas.');
-    const services = ['bath','grooming','nails','perfume','ears','hydration'] as const;
-    for (const key of services) if (data[key] !== undefined && typeof data[key] !== 'boolean') throw new BadRequestException(`Opção ${key} inválida.`);
-    if (!services.some(key => data[key] === true || (key === 'bath' && data[key] === undefined))) throw new BadRequestException('Selecione pelo menos um serviço.');
+    for (const key of serviceKeys) if (data[key] !== undefined && typeof data[key] !== 'boolean') throw new BadRequestException(`Opção ${key} inválida.`);
+    const selected = resolveBathServiceSelection(data);
+    if (!selected) throw new BadRequestException('Selecione entre 1 e 50 serviços válidos, sem repetir.');
     return this.retry(async () => this.db.$transaction(async tx => {
       const session = await tx.cashSession.findFirst({ where: { terminalCode: data.terminalCode, status: 'OPEN' } });
       if (!session || session.openedById !== userId) throw new ConflictException('Abra seu próprio caixa antes de cadastrar atendimentos.');
@@ -230,15 +264,15 @@ export class BathService {
       }
       const size = petSize(pet.weightKg) ?? data.size;
       if (!size || !sizes.includes(size as typeof sizes[number])) throw new BadRequestException('Informe o peso do pet ou selecione o porte antes de abrir o atendimento.');
-      const selected = serviceKeys.filter(key => data[key] === true || (key === 'bath' && data[key] === undefined));
       const rates = await tx.bathServiceRate.findMany({ where: { size, species: normalizedSpecies(pet.species), serviceKey: { in: [...selected] }, active: true },
-        include: { product: { select: { id: true, name: true, salePrice: true, active: true, controlStock: true, unit: true, saleType: true } } } });
+        include: { product: { select: { id: true, name: true, salePrice: true, active: true, controlStock: true, unit: true, saleType: true, isService: true } } } });
       const mapped = new Map(rates.map(rate => [rate.serviceKey, rate]));
       const missing = selected.filter(key => !mapped.has(key));
-      if (missing.length) throw new BadRequestException(`Configure os preços dos serviços para o porte ${size}: ${missing.join(', ')}.`);
+      if (missing.length) throw new BadRequestException('Um ou mais serviços não têm preço para esta espécie e porte. Atualize as opções ou configure a tabela no Gerencial Web.');
       const lines = selected.map(key => {
         const rate = mapped.get(key)!; const p = rate.product;
-        if (!p.active || p.controlStock || p.unit !== 'UN' || p.saleType !== 'UNIT') {
+        if (!p.active || p.controlStock || p.unit !== 'UN' || p.saleType !== 'UNIT' ||
+          !isBathServiceBinding(key, p.id) || (isCustomBathServiceKey(key) && !p.isService)) {
           throw new BadRequestException(`Serviço ${p.name} está indisponível ou possui controle de estoque.`);
         }
         return { serviceKey: key, productId: p.id, name: p.name, unitPrice: rate.unitPrice };
@@ -248,11 +282,12 @@ export class BathService {
       }
       const visit = await tx.bathVisit.create({ data: { petId: data.petId, bayId: data.bayId || null,
         cashSessionId: session.id, sizeAtService: size, fulfillmentMode: data.fulfillmentMode ?? 'PICKUP',
-        bath: data.bath ?? true, grooming: data.grooming ?? false, nails: data.nails ?? false, perfume: data.perfume ?? false,
-        ears: data.ears ?? false, hydration: data.hydration ?? false, notes: data.notes?.trim() || null, createdById: userId,
+        status: 'IN_PROGRESS', startedAt: new Date(),
+        bath: selected.includes('bath'), grooming: selected.includes('grooming'), nails: selected.includes('nails'), perfume: selected.includes('perfume'),
+        ears: selected.includes('ears'), hydration: selected.includes('hydration'), notes: data.notes?.trim() || null, createdById: userId,
         lines: { create: lines } } });
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_VISIT_CREATE', entity: 'BathVisit', entityId: visit.id,
-        description: `Atendimento de ${pet.name} registrado.` } });
+        description: `Atendimento de ${pet.name} registrado e iniciado automaticamente.` } });
       return visit;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
@@ -295,6 +330,50 @@ export class BathService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
   }
 
+  /** Muda exclusivamente a baia, sem refazer o atendimento ou o consumo. */
+  async transferBay(id: string, data: TransferBayDto, userId: string, ipAddress?: string) {
+    const validBayId = (value: unknown): value is string | null => value === null || (typeof value === 'string' && uuid.test(value));
+    if (!data || !validBayId(data.fromBayId) || !validBayId(data.toBayId)) {
+      throw new BadRequestException('Informe a baia de origem e a baia de destino.');
+    }
+    if (typeof data.terminalCode !== 'string' || !/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(data.terminalCode)) {
+      throw new BadRequestException('Terminal de caixa inválido.');
+    }
+    if (data.fromBayId === data.toBayId) throw new BadRequestException('Escolha uma baia diferente da atual.');
+
+    return this.retry(() => this.db.$transaction(async tx => {
+      const session = await tx.cashSession.findFirst({ where: { terminalCode: data.terminalCode, status: 'OPEN' } });
+      if (!session || session.openedById !== userId) throw new ConflictException('Abra seu próprio caixa antes de transferir uma baia.');
+      const visit = await tx.bathVisit.findUnique({ where: { id }, include: {
+        bay: { select: { number: true } }, pet: { select: { name: true } }, deliveryOrder: { select: { id: true } },
+      } });
+      if (!visit || (visit.cashSessionId !== session.id && !(visit.cashSessionId === null && visit.createdAt >= session.openedAt && visit.createdById === session.openedById))) {
+        throw new NotFoundException('Atendimento não pertence ao caixa atual.');
+      }
+      if (!occupied.includes(visit.status) || visit.deliveryOrder) {
+        throw new ConflictException('Este atendimento não está mais disponível para transferência.');
+      }
+      if (visit.bayId !== data.fromBayId) throw new ConflictException('A baia de origem foi alterada. Atualize a tela e tente novamente.');
+      const destination = data.toBayId ? await tx.bathBay.findFirst({
+        where: { id: data.toBayId, active: true },
+      }) : null;
+      if (data.toBayId && !destination) throw new NotFoundException('Baia de destino indisponível.');
+      if (destination && await tx.bathVisit.findFirst({
+        where: { bayId: destination.id, status: { in: occupied }, id: { not: id } }, select: { id: true },
+      })) throw new ConflictException('A baia de destino está ocupada. Escolha outra baia.');
+      // O índice único parcial já existente protege contra ocupação simultânea.
+      // A mesma transação grava a mudança e a auditoria. Nenhum status, horário,
+      // serviço, valor, venda ou movimento de estoque é alterado.
+      const saved = await tx.bathVisit.update({ where: { id }, data: { bayId: destination?.id ?? null } });
+      const label = (bay: { number: number } | null) => bay ? `Baia ${String(bay.number).padStart(2, '0')}` : 'Sem baia';
+      await tx.auditLog.create({ data: {
+        userId, ipAddress, action: 'BATH_BAY_TRANSFERRED', entity: 'BathVisit', entityId: id,
+        description: `${visit.pet.name}: ${label(visit.bay)} → ${label(destination)}.`,
+      } });
+      return saved;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
+  }
+
   async status(id: string, data: VisitStatusDto, userId: string, ipAddress?: string) {
     if (!data || !Object.values(BathVisitStatus).includes(data.status)) throw new BadRequestException('Status inválido.');
     if (data.bayId !== undefined && data.bayId !== null && (typeof data.bayId !== 'string' || !uuid.test(data.bayId))) throw new BadRequestException('Baia inválida.');
@@ -317,7 +396,7 @@ export class BathService {
       const saved = await tx.bathVisit.update({ where: { id }, data: { status: data.status,
         ...(data.bayId !== undefined ? { bayId: data.bayId } : {}),
         ...(data.status === 'IN_PROGRESS' && !previous.startedAt ? { startedAt: new Date() } : {}),
-        ...(data.status === 'READY' ? { readyAt: new Date() } : {}),
+        ...(isStatusChange && data.status === 'READY' ? { readyAt: new Date() } : {}),
         ...(data.status === 'DELIVERED' ? { deliveredAt: new Date(), bayId: null } : {}),
         ...(data.status === 'CANCELLED' ? { cancelledAt: new Date(), bayId: null } : {}) } });
       await tx.auditLog.create({ data: { userId, ipAddress, action: 'BATH_VISIT_UPDATE', entity: 'BathVisit', entityId: id,
