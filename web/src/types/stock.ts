@@ -6,7 +6,7 @@ export interface Paginated<T> { data: T[]; pagination: Pagination }
 export interface StockProduct {
   id: string; code: number; formattedCode: string; name: string; barcode: string | null
   unit: StockUnit; saleType: 'UNIT' | 'WEIGHT'; usageType: 'RETAIL' | 'INTERNAL'; active: boolean; controlStock: boolean
-  currentStock: string; minStock: string; maxStock: string | null; lowStock: boolean
+  packageVolumeMl: string | null; currentStock: string; minStock: string; maxStock: string | null; lowStock: boolean
   category: { id: string; name: string }; brand: { id: string; name: string } | null
 }
 export interface StockStats { controlled: number; active: number; withoutStock: number; lowStock: number; movements: number }

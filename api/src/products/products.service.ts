@@ -206,7 +206,7 @@ export class ProductsService {
     return {
       ...response,
 
-      costPrice: costPrice.toFixed(4),
+      costPrice: costPrice.toFixed(product.usageType === ProductUsageType.INTERNAL && product.unit !== ProductUnit.UN ? 10 : 4),
       grossProfit: grossProfit.toFixed(4),
       margin,
       markup,
@@ -346,6 +346,9 @@ export class ProductsService {
 
     if (usageType === ProductUsageType.INTERNAL && saleType !== ProductSaleType.UNIT) {
       throw new BadRequestException("Insumos internos usam estoque por UN, L ou ML.");
+    }
+    if (usageType !== ProductUsageType.INTERNAL && costPrice.decimalPlaces() > 4) {
+      throw new BadRequestException('Preço de custo de mercadoria deve ter até quatro casas decimais.');
     }
     if (costPrice.lt(0)) {
       throw new BadRequestException(
@@ -746,7 +749,7 @@ export class ProductsService {
     }
 
     if (usageType === ProductUsageType.INTERNAL && dto.controlStock === false) throw new BadRequestException("Insumos precisam de estoque ativo.");
-    if (usageType === ProductUsageType.INTERNAL && (unit === ProductUnit.L || unit === ProductUnit.ML) && (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0))) {
+    if (usageType === ProductUsageType.INTERNAL && (unit === ProductUnit.L || unit === ProductUnit.ML) && (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0) || (unit === ProductUnit.L && !new Prisma.Decimal(dto.packageVolumeMl).isInteger()))) {
       throw new BadRequestException("Informe o volume da embalagem em mL.");
     }
     this.validateProductRules({
@@ -955,7 +958,7 @@ export class ProductsService {
 
           if (usageType === ProductUsageType.INTERNAL && !controlStock) throw new BadRequestException("Insumos precisam de estoque ativo.");
           if (usageType === ProductUsageType.INTERNAL && unit !== ProductUnit.UN && dto.packageVolumeMl !== undefined &&
-              (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0))) {
+              (!dto.packageVolumeMl || new Prisma.Decimal(dto.packageVolumeMl).lte(0) || (unit === ProductUnit.L && !new Prisma.Decimal(dto.packageVolumeMl).isInteger()))) {
             throw new BadRequestException("Volume da embalagem deve ser maior que zero.");
           }
           this.validateProductRules({

@@ -19,3 +19,10 @@ release/
 .env.*
 !.env.example
 
+
+# Logs de suporte e backups locais
+**/logs/
+*.jsonl
+*.jsonl.[1-4]
+*.backup
+*.backup.incompleto

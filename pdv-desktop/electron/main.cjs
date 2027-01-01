@@ -1,8 +1,14 @@
 const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('node:path');
+const {randomUUID}=require('node:crypto');
+const {makeLog,errorInfo,sanitizeClient,ref}=require('./safe-log.cjs');
+const log=makeLog(path.join(process.env.LOCALAPPDATA||app.getPath('userData'),'Fofuxos','logs'),'pdv',app.getVersion());
+process.on('uncaughtExceptionMonitor',e=>log('fatal',errorInfo(e)));
+ipcMain.on('pdv:diagnostic',(_event,payload)=>{const safe=sanitizeClient(payload);if(safe)log('client_error',safe);});
+
 
 const isDev = !app.isPackaged;
-const apiBase = (process.env.PDV_API_URL || 'http://127.0.0.1:3001/api').replace(/\/$/, '');
+const apiBase = ((isDev && process.env.PDV_API_URL) || 'http://127.0.0.1:3001/api').replace(/\/$/, '');
 const server = new URL(apiBase);
 if (!['http:', 'https:'].includes(server.protocol) ||
     (server.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(server.hostname))) {
@@ -24,6 +30,7 @@ const allowed = [
   { pattern: /^\/pos\/attendance-groups$/, methods: ['GET'] },
   { pattern: /^\/pos\/sales\/products$/, methods: ['GET'] },
   { pattern: /^\/pos\/sales\/[0-9a-f-]{36}$/i, methods: ['GET'] },
+  { pattern: /^\/pos\/sales\/[0-9a-f-]{36}\/cancel$/i, methods: ['POST'] },
   { pattern: /^\/pos\/sales$/, methods: ['GET', 'POST'] },
 
   // Central de Banho e Tosa — Etapa 20.13
@@ -91,6 +98,7 @@ async function requestApi({ method, route, body }) {
       signal: AbortSignal.timeout(20000),
     });
     updateCookies(response);
+    if(!response.ok)log('api_http',{ref:ref(response.headers.get('X-Fofuxos-Request-ID')),status:response.status,method,route:safePath.split('?')[0].replace(/[0-9a-f-]{36}/ig,':id')});
     const raw = await response.text();
     let data;
     try {
@@ -101,10 +109,11 @@ async function requestApi({ method, route, body }) {
     if (safePath.startsWith('/auth/logout')) cookies.clear();
     return { ok: response.ok, status: response.status, data };
   } catch (error) {
+    const id=randomUUID();log('api_network',{ref:id,method,route:safePath.split('?')[0].replace(/[0-9a-f-]{36}/ig,':id'),...errorInfo(error)});
     return {
       ok: false,
       status: 0,
-      data: { message: `Não foi possível acessar a API (${error.message}).` },
+      data: { message: `Não foi possível acessar a API. Referência: ${id}.` },
     };
   }
 }
@@ -168,6 +177,8 @@ function createWindow() {
     win.center();
     win.show();
   });
+  win.webContents.on('render-process-gone',(_event,details)=>log('renderer_gone',{reason:details.reason,exitCode:details.exitCode}));
+  win.webContents.on('did-fail-load',(_event,errorCode)=>log('load_failed',{errorCode}));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   if (isDev) win.loadURL('http://127.0.0.1:5180');
@@ -175,6 +186,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  log('pdv_started');
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

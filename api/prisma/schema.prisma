@@ -248,7 +248,7 @@ model Product {
   usageType ProductUsageType @default(RETAIL) @map("usage_type")
   packageVolumeMl Decimal? @map("package_volume_ml") @db.Decimal(14,3)
 
-  costPrice Decimal @default(0) @map("cost_price") @db.Decimal(14, 4)
+  costPrice Decimal @default(0) @map("cost_price") @db.Decimal(20, 10)
   salePrice Decimal @default(0) @map("sale_price") @db.Decimal(14, 2)
 
   isService Boolean @default(false) @map("is_service")
@@ -378,7 +378,7 @@ model StockMovement {
 
   // Custo unitario registrado na operacao.
 
-  unitCost Decimal? @map("unit_cost") @db.Decimal(14, 4)
+  unitCost Decimal? @map("unit_cost") @db.Decimal(20, 10)
 
   // Identificador que agrupa movimentacoes
   // pertencentes a uma mesma operacao.
@@ -525,8 +525,11 @@ model PurchaseItem {
   productId        String  @map("product_id") @db.Uuid
   quantity         Decimal @db.Decimal(14, 3)
   receivedQuantity Decimal @default(0) @map("received_quantity") @db.Decimal(14, 3)
-  unitCost         Decimal @map("unit_cost") @db.Decimal(14, 4)
+  unitCost         Decimal @map("unit_cost") @db.Decimal(20, 10)
   totalCost        Decimal @map("total_cost") @db.Decimal(16, 4)
+  // Snapshot da embalagem negociada: compras antigas permanecem em unidade base.
+  packageVolumeMl Decimal? @map("package_volume_ml") @db.Decimal(14,3)
+  packageUnitCost Decimal? @map("package_unit_cost") @db.Decimal(14,4)
 
   purchase     Purchase              @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   product      Product               @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -562,7 +565,7 @@ model PurchaseReceiptItem {
   purchaseItemId String   @map("purchase_item_id") @db.Uuid
   productId      String   @map("product_id") @db.Uuid
   quantity       Decimal  @db.Decimal(14, 3)
-  unitCost       Decimal  @map("unit_cost") @db.Decimal(14, 4)
+  unitCost       Decimal  @map("unit_cost") @db.Decimal(20, 10)
   createdAt      DateTime @default(now()) @map("created_at")
 
   receipt      PurchaseReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
@@ -958,7 +961,7 @@ model BathConsumption {
   quantityMl Decimal @map("quantity_ml") @db.Decimal(14,3)
   stockQuantity Decimal @map("stock_quantity") @db.Decimal(14,3)
   source String @default("MANUAL") @db.VarChar(20)
-  unitCost Decimal @map("unit_cost") @db.Decimal(14,4)
+  unitCost Decimal @map("unit_cost") @db.Decimal(20, 10)
   createdAt DateTime @default(now()) @map("created_at")
   visit BathVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1068,7 +1071,7 @@ model SupplyCount {
   expectedMl Decimal @map("expected_ml") @db.Decimal(14,3)
   countedMl Decimal @map("counted_ml") @db.Decimal(14,3)
   differenceMl Decimal @map("difference_ml") @db.Decimal(14,3)
-  unitCost Decimal @map("unit_cost") @db.Decimal(14,4)
+  unitCost Decimal @map("unit_cost") @db.Decimal(20, 10)
   reason String @db.VarChar(200)
   createdAt DateTime @default(now()) @map("created_at")
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)

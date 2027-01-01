@@ -11,6 +11,7 @@ const PRODUCTS_SELECT = {
   unit: true,
   saleType: true,
   usageType: true,
+  packageVolumeMl: true,
   active: true,
   controlStock: true,
   currentStock: true,
@@ -109,7 +110,7 @@ export class StockService {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {
-          const p = await tx.product.findUnique({ where: { id: productId }, select: PRODUCTS_SELECT });
+          const p = await tx.product.findUnique({ where: { id: productId }, select: { ...PRODUCTS_SELECT, costPrice: true } });
           if (!p) throw new NotFoundException('Produto não encontrado.');
           if (!p.active) throw new BadRequestException('O produto está inativo.');
           if (!p.controlStock) throw new BadRequestException('O produto não controla estoque.');
@@ -131,6 +132,7 @@ export class StockService {
           const movement = await tx.stockMovement.create({ data: {
             productId, userId, type, quantity: delta, previousStock: previous, newStock: next,
             reason: normalizedReason, observations: observations?.trim() || null,
+            unitCost: p.usageType === 'INTERNAL' ? p.costPrice : undefined,
           } });
           await tx.auditLog.create({ data: {
             userId, action: `STOCK_${type}`, entity: 'StockMovement', entityId: movement.id,

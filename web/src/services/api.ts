@@ -1,5 +1,6 @@
 
 import axios from 'axios'
+import { reportDiagnostic } from './diagnostics'
 
 export const SESSION_EXPIRED_EVENT =
   'fofuxos:session-expired'
@@ -23,6 +24,7 @@ api.interceptors.response.use(
 
   (error) => {
     const status = error.response?.status
+    if (!error.response) reportDiagnostic('api_network',error)
     const url = error.config?.url ?? ''
 
     if (

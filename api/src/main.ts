@@ -1,7 +1,6 @@
 
 import { NestFactory } from '@nestjs/core';
 import {
-  Logger,
   ValidationPipe,
 } from '@nestjs/common';
 
@@ -11,13 +10,15 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 
 import { AppModule } from './app.module';
+import { DiagnosticFilter, SafeNestLogger, apiLog, requestDiagnostics, safeError } from './diagnostics/diagnostics';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { ...(process.env.NODE_ENV==='production'?{logger:new SafeNestLogger()}:{}), abortOnError: false });
 
   const configService = app.get(ConfigService);
 
-  const logger = new Logger('FofuxosAPI');
+  app.use(requestDiagnostics);
+  app.useGlobalFilters(new DiagnosticFilter());
 
   // Cabeçalhos de segurança HTTP
   app.use(helmet());
@@ -31,6 +32,7 @@ async function bootstrap() {
       'FRONTEND_URL',
     ),
     credentials: true,
+    exposedHeaders: ['X-Fofuxos-Request-ID'],
   });
 
   // Prefixo das rotas
@@ -54,9 +56,9 @@ async function bootstrap() {
 
   await app.listen(port, '127.0.0.1');
 
-  logger.log(
-    `Fofuxos API executando em http://localhost:${port}/api`,
-  );
+  apiLog('api_ready',{port});
+  console.log('Fofuxos API online na porta '+port);
 }
 
-void bootstrap();
+process.on('uncaughtExceptionMonitor',error=>apiLog('fatal_exception',safeError(error)));
+void bootstrap().catch(error=>{apiLog('startup_failed',safeError(error));process.exitCode=1;process.exit(1);});

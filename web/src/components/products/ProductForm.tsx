@@ -1,3 +1,4 @@
+import { balanceLabel, formatAmount, packageEquivalent, packageFactor } from '../../utils/supply-packages'
 
 import { useState } from 'react'
 import { usePermissions } from '../../hooks/usePermissions'
@@ -91,7 +92,8 @@ export default function ProductForm({
     saleType: product?.saleType ?? 'UNIT',
     usageType: product?.usageType ?? 'RETAIL',
     supplyUnit: (product?.unit === 'UN' ? 'UN' : product?.unit === 'ML' ? 'ML' : 'L') as 'UN' | 'L' | 'ML',
-    packageVolumeMl: product?.packageVolumeMl ?? '5000',
+    volumeFormat: (product?.packageVolumeMl && Number(product.packageVolumeMl) < 1000 ? 'ML' : 'L') as 'L' | 'ML',
+    volumeValue: product?.packageVolumeMl ? (Number(product.packageVolumeMl) < 1000 ? String(Number(product.packageVolumeMl)) : String(Number(product.packageVolumeMl)/1000)) : '5',
     packageCost: product?.usageType === 'INTERNAL'
       ? (Number(product?.costPrice ?? 0) * (Number(product?.packageVolumeMl ?? 1000) / (product?.unit === 'L' ? 1000 : 1))).toFixed(2).replace('.', ',')
       : '0,00',
@@ -102,8 +104,8 @@ export default function ProductForm({
     controlStock: product?.controlStock ?? true,
     isService: product?.isService ?? false,
 
-    minStock: product?.minStock ?? '0',
-    maxStock: product?.maxStock ?? '',
+    minStock: product?.usageType==='INTERNAL' && product.packageVolumeMl && product.unit!=='UN' ? String(Number(packageEquivalent(product.minStock,product).toFixed(8))) : product?.minStock ?? '0',
+    maxStock: product?.usageType==='INTERNAL' && product.packageVolumeMl && product.unit!=='UN' && product.maxStock!=null ? String(Number(packageEquivalent(product.maxStock,product).toFixed(8))) : product?.maxStock ?? '',
 
     location: product?.location ?? '',
     observations: product?.observations ?? '',
@@ -140,7 +142,12 @@ export default function ProductForm({
   const internal = form.usageType === 'INTERNAL'
   const weight = !internal && !form.isService && form.saleType === 'WEIGHT'
   const liquidInternal = internal && form.supplyUnit !== 'UN'
-  const supplyUnitLabel = form.supplyUnit === 'UN' ? 'Unidade (UN)' : form.supplyUnit === 'L' ? 'Litros (L)' : 'Mililitros (ML)'
+  const supplyUnitLabel = form.supplyUnit === 'UN' ? 'Unidade (UN)' : 'Embalagem (UN)'
+  const enteredVolume = Number(decimal(form.volumeValue))
+  const volumeMl = enteredVolume * (form.volumeFormat === 'L' ? 1000 : 1)
+  const packaging = {unit:form.supplyUnit, usageType: 'INTERNAL', packageVolumeMl: String(volumeMl)}
+  const factor = packageFactor(packaging)
+  const packagePrice = Number(decimal(form.packageCost))
   function orderedOptions(type: CatalogType) {
     return [...new Map([...options[type], ...created[type]].map(item => [item.id, item])).values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   }
@@ -223,11 +230,10 @@ export default function ProductForm({
     const salePrice = decimal(form.salePrice)
     const costPrice = decimal(form.costPrice)
 
-    const minStock =
-      decimal(form.minStock || '0')
-
-    const maxStock =
-      decimal(form.maxStock) || null
+    const minInput = decimal(form.minStock || '0')
+    const maxInput = decimal(form.maxStock) || null
+    const minStock = liquidInternal ? (Number(minInput)*factor).toFixed(3) : minInput
+    const maxStock = maxInput === null ? null : liquidInternal ? (Number(maxInput)*factor).toFixed(3) : maxInput
 
     if (
       !internal && !form.isService &&
@@ -244,15 +250,18 @@ export default function ProductForm({
     }
 
     if (
-      canViewCost &&
+      canViewCost && !liquidInternal &&
       !/^\d{1,10}(\.\d{1,4})?$/.test(costPrice)
     ) {
       setError('Informe um preço de custo válido.')
       return
     }
 
-    if (liquidInternal && (!/^\d{1,11}(\.\d{1,3})?$/.test(decimal(form.packageVolumeMl)) || Number(decimal(form.packageVolumeMl)) <= 0)) {
-      setError('Informe o volume da embalagem em mililitros, maior que zero.'); return
+    if (liquidInternal && (!/^\d{1,8}(\.\d{1,6})?$/.test(decimal(form.volumeValue)) || !Number.isFinite(volumeMl) || volumeMl <= 0 || volumeMl>99999999999.999 || Math.abs(volumeMl-Math.round(volumeMl*(form.supplyUnit==='L'?1:1000))/(form.supplyUnit==='L'?1:1000))>1e-7)) {
+      setError('Informe o volume válido da embalagem. Para novos líquidos, use mililitros inteiros (ex.: 0,5 L = 500 mL).'); return
+    }
+    if (liquidInternal && (!/^\d{1,11}(\.\d{1,8})?$/.test(minInput) || (maxInput!==null && !/^\d{1,11}(\.\d{1,8})?$/.test(maxInput)))) {
+      setError('Informe limites de estoque válidos em embalagens.'); return
     }
 
     const stockPattern = liquidInternal || weight
@@ -299,7 +308,7 @@ export default function ProductForm({
 
       isService: form.isService,
       usageType: form.usageType,
-      packageVolumeMl: liquidInternal ? decimal(form.packageVolumeMl) : null,
+      packageVolumeMl: liquidInternal ? volumeMl.toFixed(3) : null,
       controlStock: form.isService ? false : internal ? true : form.controlStock,
 
       minStock: form.isService ? '0' : minStock,
@@ -323,7 +332,7 @@ export default function ProductForm({
 
     if (canViewCost) {
       if (liquidInternal) {
-        const volume = Number(decimal(form.packageVolumeMl))
+        const volume = volumeMl
         const price = Number(decimal(form.packageCost))
         if (!Number.isFinite(volume) || volume <= 0 || !/^\d{1,10}(\.\d{1,4})?$/.test(decimal(form.packageCost)) || !Number.isFinite(price) || price < 0) {
           setError('Informe o volume da embalagem e o custo de compra validos.')
@@ -331,7 +340,10 @@ export default function ProductForm({
         }
         // O banco registra custo por unidade de estoque L ou ML, nao o custo total do galao.
         const unitCost = price / (volume / (form.supplyUnit === 'L' ? 1000 : 1))
-        payload.costPrice = unitCost.toFixed(4)
+        if (unitCost >= 10000000000) { setError('Custo proporcional acima do limite.'); return }
+        const unchanged = editing && product?.costPrice !== undefined && Number(product.packageVolumeMl)===volume
+          && Number(form.packageCost.replace(',','.'))===Number((Number(product.costPrice)*factor).toFixed(2))
+        if (!unchanged) payload.costPrice = unitCost.toFixed(10)
       } else {
         payload.costPrice = costPrice
       }
@@ -603,21 +615,28 @@ export default function ProductForm({
 
               {internal && <section className="product-form-section">
                 <div className="product-section-title"><Warehouse size={21}/><div>
-                  <h3>Insumo de uso interno</h3><p>Sem preço de venda. Controle por unidade ou por volume.</p>
+                  <h3>Produto de uso e consumo</h3><p>Sem preço de venda. Registre compras e estoque por unidade ou embalagem.</p>
                 </div></div>
                 <div className="product-form-grid">
-                  <label className="product-field">Unidade de estoque
-                    <select value={form.supplyUnit} disabled={editing || saving}
-                      onChange={e => update('supplyUnit', e.target.value as 'UN' | 'L' | 'ML')}>
-                      <option value="UN">Unidade (UN)</option>
-                      <option value="L">Litros (L)</option><option value="ML">Mililitros (ML)</option>
+                  <label className="product-field">Forma de controle
+                    <select value={form.supplyUnit==='UN'?'UN':'LIQUID'} disabled={editing || saving}
+                      onChange={e => update('supplyUnit', e.target.value==='UN'?'UN':'L')}>
+                      <option value="UN">Unidade / peça (acessórios)</option>
+                      <option value="LIQUID">Embalagem com líquido (galão / frasco)</option>
                     </select>
                   </label>
-                  {liquidInternal && <label className="product-field">Volume da embalagem (mL)
-                    <input value={form.packageVolumeMl} inputMode="decimal"
-                      onFocus={e => e.currentTarget.select()}
-                      onChange={e => update('packageVolumeMl', e.target.value)} placeholder="5000"/>
-                  </label>}
+                  {liquidInternal && <>
+                    <label className="product-field">Volume de uma embalagem
+                      <input value={form.volumeValue} inputMode="decimal" onFocus={e=>e.currentTarget.select()}
+                        onChange={e=>update('volumeValue',e.target.value)} placeholder="Ex.: 20"/>
+                    </label>
+                    <label className="product-field">Unidade do volume
+                      <select value={form.volumeFormat} onChange={e=>{
+                        const next=e.target.value as 'L'|'ML'
+                        setForm(old=>({...old,volumeFormat:next,volumeValue:Number.isFinite(volumeMl)?String(volumeMl/(next==='L'?1000:1)):''}))
+                      }}><option value="L">Litros (L)</option><option value="ML">Mililitros (mL)</option></select>
+                    </label>
+                  </>}
                   {canViewCost && <label className="product-field">{liquidInternal?'Custo de compra da embalagem (R$)':'Custo por unidade (R$)'}
                     <div className="product-money-input"><span>R$</span>
                       <input value={liquidInternal?form.packageCost:form.costPrice} inputMode="decimal"
@@ -626,7 +645,9 @@ export default function ProductForm({
                   </label>}
                 </div>
                 <div className="product-help"><Info size={16}/>
-                  {liquidInternal?'Exemplo: galão de 5 L por R$ 150,00 = R$ 30,00 por litro. Registre a entrada de 5 L em Estoque ou Compras.':'Registre a entrada e saída por peça em Estoque ou Compras. Este item não aparece no PDV nem utiliza baixa automática por volume.'}
+                  {liquidInternal ? <>
+                    <span><strong>1 embalagem = {formatAmount(Number.isFinite(volumeMl)&&volumeMl>0?volumeMl:0)} mL.</strong>{canViewCost && volumeMl>0 && Number.isFinite(packagePrice) ? <> Custo por litro: {money(packagePrice*1000/volumeMl)} · por 20 mL: {money(packagePrice*20/volumeMl)}.</> : null} Em Estoque e Compras, informe quantas embalagens recebeu. A baixa por banho será em mL, conforme a regra de consumo.</span>
+                  </> : 'Registre entrada e saída por peça em Estoque ou Compras. Não aparece no PDV nem utiliza baixa automática por volume.'}
                 </div>
               </section>}
               {/* COMERCIALIZACAO */}
@@ -849,7 +870,7 @@ export default function ProductForm({
 
                       <input
                         value={
-                          product?.currentStock ?? '0.000'
+                          liquidInternal ? balanceLabel(product?.currentStock ?? '0', packaging) : product?.currentStock ?? '0.000'
                         }
                         disabled
                         readOnly
@@ -867,7 +888,7 @@ export default function ProductForm({
                     </label>
 
                     <label className="product-field">
-                      Estoque mínimo
+                      Estoque mínimo {liquidInternal ? '(embalagens)' : ''}
 
                       <input
                         value={form.minStock}
@@ -884,7 +905,7 @@ export default function ProductForm({
                     </label>
 
                     <label className="product-field">
-                      Estoque máximo
+                      Estoque máximo {liquidInternal ? '(embalagens)' : ''}
 
                       <input
                         value={form.maxStock}

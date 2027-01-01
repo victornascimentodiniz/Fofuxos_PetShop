@@ -14,7 +14,7 @@ export class AppService {
 
     return {
       application: 'Fofuxos Gestão',
-      version: '0.1.0',
+      version: process.env.FOFUXOS_VERSION || '0.1.0',
       status: 'online',
       database: 'connected',
       timestamp: new Date().toISOString(),

@@ -49,7 +49,8 @@ export class AuthController {
       httpOnly: true,
 
       secure:
-        this.configService.get('NODE_ENV') === 'production',
+        this.configService.get('NODE_ENV') === 'production' &&
+        this.configService.get('FOFUXOS_LOCAL_HTTP') !== '1',
 
       sameSite: 'strict',
 

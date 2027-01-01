@@ -11,7 +11,7 @@ const purchaseInclude = {
   items: { include: { product: { select: { id: true, name: true, code: true, unit: true } } } },
   receipts: { orderBy: { createdAt: 'desc' as const }, include: {
     receivedBy: { select: { id: true, name: true } },
-    items: { include: { product: { select: { id: true, name: true, unit: true } } } },
+    items: { include: { product: { select: { id: true, name: true, unit: true } }, purchaseItem: { select: { packageVolumeMl: true, packageUnitCost: true } } } },
   } },
 } satisfies Prisma.PurchaseInclude;
 
@@ -59,7 +59,7 @@ export class PurchasesService {
       this.prisma.supplier.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 300 }),
       this.prisma.product.findMany({
         where: { active: true, ...searchWhere },
-        select: { id: true, name: true, code: true, barcode: true, unit: true, controlStock: true, currentStock: true, costPrice: true },
+        select: { id: true, name: true, code: true, barcode: true, unit: true, usageType: true, packageVolumeMl: true, controlStock: true, currentStock: true, costPrice: true },
         orderBy: { name: 'asc' }, take: 80,
       }),
     ]);
@@ -89,24 +89,37 @@ export class PurchasesService {
   async create(dto: CreatePurchaseDto, userId: string, ipAddress?: string) {
     if (!dto.items?.length || dto.items.length > 100) throw new BadRequestException('Informe de 1 a 100 produtos.');
     if (new Set(dto.items.map(x => x.productId)).size !== dto.items.length) throw new BadRequestException('Não repita um produto na mesma compra.');
-    const lines = dto.items.map(x => ({ productId: x.productId, quantity: this.qty(x.quantity, 'Quantidade'), unitCost: this.cost(x.unitCost) }));
-    const totalAmount = money(lines.reduce((sum, x) => sum.plus(x.quantity.times(x.unitCost)), new Prisma.Decimal(0)));
-    if (totalAmount.gte('1000000000000')) throw new BadRequestException('Valor total excede o limite permitido.');
     const supplier = await this.prisma.supplier.findFirst({ where: { id: dto.supplierId, active: true }, select: { id: true } });
     if (!supplier) throw new BadRequestException('Fornecedor não encontrado ou inativo.');
-    const products = await this.prisma.product.findMany({ where: { id: { in: lines.map(x => x.productId) }, active: true }, select: { id: true, unit: true, controlStock: true } });
-    if (products.length !== lines.length) throw new BadRequestException('Há produtos inexistentes ou inativos.');
-    for (const line of lines) {
-      const product = products.find(x => x.id === line.productId)!;
+    const products = await this.prisma.product.findMany({ where: { id: { in: dto.items.map(x => x.productId) }, active: true }, select: { id: true, unit: true, usageType: true, packageVolumeMl: true, controlStock: true } });
+    if (products.length !== dto.items.length) throw new BadRequestException('Há produtos inexistentes ou inativos.');
+    const lines = dto.items.map(x => {
+      const product = products.find(p => p.id === x.productId)!;
       if (!product.controlStock) throw new BadRequestException('A compra só recebe produtos com controle de estoque.');
-      if (product.unit === 'UN' && !line.quantity.isInteger()) throw new BadRequestException('Produto UN exige quantidade inteira.');
-    }
+      const amount = this.qty(x.quantity, 'Quantidade');
+      const cost = this.cost(x.unitCost);
+      if (x.packageVolumeMl !== undefined) {
+        if (product.usageType !== 'INTERNAL' || !['L', 'ML'].includes(product.unit) || !product.packageVolumeMl?.gt(0) || !product.packageVolumeMl.eq(x.packageVolumeMl)) {
+          throw new BadRequestException('Embalagem do produto mudou ou é inválida. Atualize a compra.');
+        }
+        if (!amount.isInteger()) throw new BadRequestException('Informe a quantidade inteira de embalagens.');
+        const factor = product.unit === 'L' ? product.packageVolumeMl.div(1000) : product.packageVolumeMl;
+        const quantity = this.qty(amount.mul(factor).toString(), 'Volume total');
+        const unitCost = cost.div(factor).toDecimalPlaces(10);
+        if (unitCost.gte('10000000000')) throw new BadRequestException('Custo por unidade de estoque excede o limite.');
+        return { productId: x.productId, quantity, unitCost, totalCost: money(amount.mul(cost)), packageVolumeMl: product.packageVolumeMl, packageUnitCost: cost };
+      }
+      if (product.unit === 'UN' && !amount.isInteger()) throw new BadRequestException('Produto UN exige quantidade inteira.');
+      return { productId: x.productId, quantity: amount, unitCost: cost, totalCost: money(amount.mul(cost)), packageVolumeMl: null, packageUnitCost: null };
+    });
+    const totalAmount = lines.reduce((sum, x) => sum.plus(x.totalCost), new Prisma.Decimal(0));
+    if (totalAmount.gte('1000000000000')) throw new BadRequestException('Valor total excede o limite permitido.');
     const result = await this.prisma.$transaction(async tx => {
       const created = await tx.purchase.create({ data: {
       supplierId: dto.supplierId, createdById: userId, status: 'ORDERED',
       invoiceNumber: dto.invoiceNumber?.trim() || null, invoiceSeries: dto.invoiceSeries?.trim() || null,
       notes: dto.notes?.trim() || null, totalAmount,
-      items: { create: lines.map(x => ({ productId: x.productId, quantity: x.quantity, unitCost: x.unitCost, totalCost: money(x.quantity.times(x.unitCost)) })) },
+      items: { create: lines },
       }, select: { id: true, number: true } });
       await tx.auditLog.create({ data: { userId, action: 'PURCHASE_CREATE', entity: 'Purchase', entityId: created.id, description: `Compra #${created.number} cadastrada, aguardando recebimento.`, ipAddress } });
       return created;
@@ -132,6 +145,10 @@ export class PurchasesService {
         const item = validIds.get(line.purchaseItemId);
         if (!item) throw new BadRequestException('Item não pertence à compra.');
         if (item.product.unit === 'UN' && !line.quantity.isInteger()) throw new BadRequestException('Produto UN exige quantidade inteira.');
+        if (item.packageVolumeMl) {
+          const factor = item.product.unit === 'L' ? item.packageVolumeMl.div(1000) : item.packageVolumeMl;
+          if (!line.quantity.mod(factor).isZero()) throw new BadRequestException('Receba somente embalagens inteiras desta compra.');
+        }
         if (line.quantity.gt(item.quantity.minus(item.receivedQuantity))) throw new BadRequestException(`Quantidade recebida maior que a pendente para ${item.product.name}.`);
         if (!item.product.active || !item.product.controlStock) throw new BadRequestException(`Produto ${item.product.name} está inativo ou sem controle de estoque.`);
       }
@@ -148,7 +165,12 @@ export class PurchasesService {
         if (after.gt(MAX_QTY)) throw new BadRequestException('Estoque excede o limite do cadastro.');
         const changedProduct = await tx.product.updateMany({
           where: { id: item.productId, currentStock: before, active: true, controlStock: true },
-          data: { currentStock: { increment: line.quantity } },
+          data: { currentStock: { increment: line.quantity },
+            // Custo médio dos insumos: o valor pago na nova compra entra proporcionalmente ao saldo existente.
+            ...(item.product.usageType === 'INTERNAL' ? { costPrice: (before.gt(0)
+              ? before.mul(item.product.costPrice).plus(line.quantity.mul(item.unitCost)).div(after)
+              : item.unitCost).toDecimalPlaces(10) } : {}),
+          },
         });
         if (changedProduct.count !== 1) throw new ConflictException('Estoque alterado simultaneamente. Tente novamente.');
         await tx.purchaseReceiptItem.create({ data: { receiptId: receipt.id, purchaseItemId: item.id, productId: item.productId, quantity: line.quantity, unitCost: item.unitCost } });

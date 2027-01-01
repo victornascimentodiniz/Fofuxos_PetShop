@@ -1,0 +1,34 @@
+FOFUXOS GESTAO 1.0.0 - INSTALACAO LOCAL
+================================================
+Requisitos: Windows 64 bits, administrador, PostgreSQL local em execucao (mesma
+versao suportada pelo projeto, PostgreSQL 19 no ambiente original). O Node.js
+esta incluido. Nao e necessario instalar Git, IDE ou npm no notebook.
+
+1. Extraia TODO o ZIP em uma pasta local (nao execute diretamente do ZIP).
+2. Instale/configure PostgreSQL antes, se ainda nao estiver instalado. Guarde a
+   senha do usuario administrador do PostgreSQL.
+3. Feche qualquer Fofuxos/Vite/API anterior; portas 3001 e 5173 devem estar livres.
+4. Clique com botao direito em INSTALAR-FOFUXOS.cmd > Executar como administrador.
+   Informe os dados pedidos; o instalador cria um banco NOVO, separado com nome
+   fofuxos_gestao_<sufixo>. Nao apaga/restaura nenhum banco anterior.
+5. Siga a tela de instalacao do PDV. Login no Gerencial com a conta que criou.
+6. Crie/configure os usuarios, perfis, produtos, precos e baias para a demonstracao.
+   Nao confunda esse banco com o banco definitivo do cliente.
+7. Reinicie o notebook e confirme que http://localhost:5173 e Fofuxos PDV funcionam.
+
+Logs: C:\ProgramData\Fofuxos\logs e %LOCALAPPDATA%\Fofuxos\logs (PDV).
+Atalho Fofuxos - Diagnostico gera ZIP com logs tecnicos e status na area de trabalho.
+Caso o erro ocorra durante instalacao, execute app\tools\production\diagnostico.ps1
+com PowerShell como administrador. Nao envie .env ou backup ao suporte.
+Anote horario, tela, acao, referencia. Confira se transacao foi registrada antes
+de repetir venda, cancelamento, fechamento de caixa ou pagamento.
+
+Atalho Fofuxos - Backup cria backup manual PostgreSQL. Copie em local seguro.
+Nao restaure nem apague banco preexistente para corrigir erros. Se a instalacao
+falhar, nao repita sobre uma instalacao parcial: envie o diagnostico.
+Os dados de demonstracao nao sao transferidos automaticamente ao cliente.
+
+O pacote instala runtime compilado, nao as pastas de desenvolvimento do Fofuxos.
+Nao existe protecao absoluta contra engenharia reversa de software instalado.
+Sem acesso remoto, somente loopback (localhost), sem aviso de ambiente de teste
+no PDV empacotado. A API e o gerencial iniciam por um servico do Windows.

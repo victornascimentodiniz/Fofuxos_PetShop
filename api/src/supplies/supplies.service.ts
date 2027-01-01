@@ -48,8 +48,8 @@ export class SuppliesService {
       id: p.id, name: p.name, active: p.active, unit: p.unit,
       stock: p.currentStock.toFixed(3), stockMl: isLiquid(p.unit) ? asMl(p.currentStock, p.unit).toFixed(3) : null,
       packageVolumeMl: p.packageVolumeMl?.toFixed(3) ?? null,
-      costPerUnit: p.costPrice.toFixed(4),
-      costPerMl: isLiquid(p.unit) ? p.costPrice.div(p.unit === 'L' ? 1000 : 1).toFixed(6) : null,
+      costPerUnit: p.costPrice.toFixed(10),
+      costPerMl: isLiquid(p.unit) ? p.costPrice.div(p.unit === 'L' ? 1000 : 1).toFixed(10) : null,
       rules: (isLiquid(p.unit) ? p.supplyRules : []).map(r => ({ id: r.id, species: r.species, size: r.size,
         quantityMl: r.quantityMl.toFixed(3), active: r.active })),
     }));
@@ -160,29 +160,47 @@ export class SuppliesService {
     const gte = parseDate(start, false), lte = parseDate(end, true);
     if (gte && lte && gte > lte) throw new BadRequestException('Periodo invalido.');
     const where = { createdAt: { gte, lte } };
-    const [products, consumption, counts, incoming, visits] = await Promise.all([
-      this.db.product.findMany({ where: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } }, select: {
+    const [products, consumption, counts, incoming, manualMovements, visits] = await Promise.all([
+      this.db.product.findMany({ where: { usageType: 'INTERNAL', unit: { in: ['UN', ...liquidUnits] } }, select: {
         id: true, name: true, unit: true, costPrice: true, currentStock: true } }),
       this.db.bathConsumption.findMany({ where: { ...where, product: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } } }, select: {
         productId: true, quantityMl: true, unitCost: true, stockQuantity: true, source: true } }),
-      this.db.supplyCount.findMany({ where: { ...where, product: { unit: { in: [...liquidUnits] } } }, select: { productId: true, differenceMl: true, unitCost: true } }),
-      this.db.stockMovement.findMany({ where: { ...where, type: { in: ['ENTRY', 'PURCHASE'] },
-        product: { usageType: 'INTERNAL', unit: { in: [...liquidUnits] } } }, select: { productId: true, quantity: true, unitCost: true } }),
+      this.db.supplyCount.findMany({ where: { ...where, product: { unit: { in: [...liquidUnits] } } }, select: { id: true, productId: true, differenceMl: true, unitCost: true } }),
+      this.db.purchaseReceiptItem.findMany({ where: { ...where, product: { usageType: 'INTERNAL', unit: { in: ['UN', ...liquidUnits] } } },
+        select: { productId: true, quantity: true, unitCost: true, purchaseItem: { select: { packageVolumeMl: true, packageUnitCost: true } } } }),
+      this.db.stockMovement.findMany({ where: { ...where, type: { in: ['ENTRY', 'ADJUSTMENT', 'EXIT'] },
+        product: { usageType: 'INTERNAL', unit: { in: ['UN', ...liquidUnits] } } }, select: { productId: true, type: true, quantity: true, unitCost: true, operationId: true } }),
       this.db.bathVisit.count({ where: { ...where, bath: true, status: { not: 'CANCELLED' } } }),
     ]);
-    return { baths: visits, products: products.map(p => {
+    const countIds = new Set(counts.map(c=>c.id));
+    const unitProducts = products.filter(p=>p.unit==='UN').map(p=>{
+      const receipts = incoming.filter(c=>c.productId===p.id);
+      const withdrawals = manualMovements.filter(c=>c.productId===p.id && c.type==='EXIT');
+      return { productId:p.id, purchasedCost:receipts.reduce((a,c)=>a.plus(c.quantity.mul(c.unitCost)),new D(0)).toFixed(2),
+        usedCost:withdrawals.reduce((a,c)=>a.minus(c.quantity.mul(c.unitCost??new D(0))),new D(0)).toFixed(2) };
+    });
+    return { baths: visits, unitProducts, products: products.filter(p=>isLiquid(p.unit)).map(p => {
       const used = consumption.filter(c => c.productId === p.id);
       const adjustments = counts.filter(c => c.productId === p.id);
       const purchases = incoming.filter(c => c.productId === p.id);
       const estimatedMl = used.reduce((a,c) => a.plus(c.quantityMl), new D(0));
-      const physicalDifferenceMl = adjustments.reduce((a,c) => a.plus(c.differenceMl), new D(0));
+      const stockAdjustments = manualMovements.filter(c => c.productId === p.id && c.type === 'ADJUSTMENT' && !countIds.has(c.operationId??''));
+      const physicalDifferenceMl = adjustments.reduce((a,c) => a.plus(c.differenceMl), new D(0))
+        .plus(stockAdjustments.reduce((a,c) => a.plus(asMl(c.quantity, p.unit)), new D(0)));
       const usedCost = used.reduce((a,c) => a.plus(c.stockQuantity.mul(c.unitCost)), new D(0));
       const adjustedCost = adjustments.reduce((a,c) => a.minus(c.differenceMl.mul(c.unitCost).div(p.unit === 'L' ? 1000 : 1)), new D(0));
-      const acquiredCost = purchases.reduce((a,c) => a.plus(c.quantity.mul(c.unitCost ?? new D(0))), new D(0));
+      const acquiredCost = purchases.reduce((a,c) => {
+        const v = c.purchaseItem.packageVolumeMl, cost = c.purchaseItem.packageUnitCost;
+        return a.plus(v?.gt(0) && cost != null ? asMl(c.quantity,p.unit).div(v).mul(cost) : c.quantity.mul(c.unitCost));
+      }, new D(0));
+      const manualEntryCost = manualMovements.filter(c => c.productId === p.id && c.type === 'ENTRY').reduce((a,c) => a.plus(c.quantity.mul(c.unitCost ?? new D(0))), new D(0));
+      const otherAdjustmentCost = stockAdjustments.reduce((a,c) => a.minus(c.quantity.mul(c.unitCost ?? new D(0))), new D(0));
       return { productId: p.id, name: p.name,
         estimatedMl: estimatedMl.toFixed(3), physicalDifferenceMl: physicalDifferenceMl.toFixed(3),
         netUsedMl: estimatedMl.minus(physicalDifferenceMl).toFixed(3),
-        consumedCost: usedCost.plus(adjustedCost).toFixed(2),
+        consumedCost: usedCost.toFixed(2),
+        adjustmentCost: adjustedCost.plus(otherAdjustmentCost).toFixed(2),
+        manualEntryCost: manualEntryCost.toFixed(2),
         purchasedCost: acquiredCost.toFixed(2),
         currentMl: asMl(p.currentStock, p.unit).toFixed(3),
         automaticCount: used.filter(c => c.source === 'AUTO').length,

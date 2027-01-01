@@ -1,16 +1,16 @@
 import api from './api'
 
 export interface PurchaseProductOption {
-  id: string; code: number; name: string; unit: string; currentStock: string; controlStock: boolean; costPrice: string
+  id: string; code: number; name: string; unit: string; usageType: string; packageVolumeMl: string | null; currentStock: string; controlStock: boolean; costPrice: string
 }
 export interface PurchaseSupplierOption { id: string; name: string }
 export interface PurchaseOptions { suppliers: PurchaseSupplierOption[]; products: PurchaseProductOption[] }
 export interface PurchaseLine {
-  id: string; productId: string; quantity: string; receivedQuantity: string; unitCost: string; totalCost: string;
+  id: string; productId: string; quantity: string; receivedQuantity: string; unitCost: string; totalCost: string; packageVolumeMl: string | null; packageUnitCost: string | null;
   product: { id: string; code: number; name: string; unit: string }
 }
 export interface ReceiptLine {
-  id: string; quantity: string; unitCost: string; product: { id: string; name: string; unit: string }
+  id: string; quantity: string; unitCost: string; purchaseItem: { packageVolumeMl: string | null; packageUnitCost: string | null }; product: { id: string; name: string; unit: string }
 }
 export interface Receipt {
   id: string; createdAt: string; operationId: string; notes: string | null;
@@ -39,7 +39,7 @@ export const purchasesService = {
     const { data } = await api.get<Purchase>(`/purchases/${id}`); return data
   },
   async create(input: { supplierId: string; invoiceNumber?: string; invoiceSeries?: string; notes?: string;
-    items: { productId: string; quantity: string; unitCost: string }[] }): Promise<Purchase> {
+    items: { productId: string; quantity: string; unitCost: string; packageVolumeMl?: string }[] }): Promise<Purchase> {
     const { data } = await api.post<Purchase>('/purchases', input); return data
   },
   async receive(id: string, input: { operationId: string; notes?: string; items: { purchaseItemId: string; quantity: string }[] }): Promise<{ duplicated: boolean; receiptId: string; purchase: Purchase }> {

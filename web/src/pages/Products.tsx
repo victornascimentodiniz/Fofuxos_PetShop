@@ -1,3 +1,4 @@
+import { balanceLabel, hasPackaging, packageLabel, packageFactor } from '../utils/supply-packages'
 import { createPortal } from 'react-dom'
 
 import {
@@ -771,7 +772,7 @@ export default function Products() {
                           <Package size={16} />
                         )}
 
-                        {product.usageType === 'INTERNAL' ? `Uso interno · ${product.unit}` : product.saleType === 'WEIGHT' ? 'Por kg' : 'Unidade'}
+                        {product.usageType === 'INTERNAL' ? `Uso interno · ${hasPackaging(product)?packageLabel(product):product.unit}` : product.saleType === 'WEIGHT' ? 'Por kg' : 'Unidade'}
                       </span>
                     </td>
 
@@ -779,7 +780,7 @@ export default function Products() {
                       <td>
                         <span className="product-muted">
                           {product.costPrice !== undefined
-                            ? money(product.costPrice)
+                            ? hasPackaging(product)?money(String(Number(product.costPrice)*packageFactor(product)))+' / emb.':money(product.costPrice)
                             : '—'}
                         </span>
                       </td>
@@ -803,12 +804,7 @@ export default function Products() {
                           }
                         >
                           <strong>
-                            {stock(
-                              product.currentStock,
-                              product,
-                            )}
-                            {' '}
-                            {product.unit.toLowerCase()}
+                            {hasPackaging(product)?balanceLabel(product.currentStock,product):stock(product.currentStock,product)+' '+product.unit.toLowerCase()}
                           </strong>
 
                           <small>

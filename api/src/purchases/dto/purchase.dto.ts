@@ -5,6 +5,8 @@ export class PurchaseLineDto {
   @IsUUID() productId!: string;
   @IsString() @Matches(/^\d{1,11}(\.\d{1,3})?$/) quantity!: string;
   @IsString() @Matches(/^\d{1,10}(\.\d{1,4})?$/) unitCost!: string;
+  // Quando presente, quantity e unitCost correspondem à quantidade e custo de embalagens.
+  @IsOptional() @IsString() @Matches(/^\d{1,11}(\.\d{1,3})?$/) packageVolumeMl?: string;
 }
 export class CreatePurchaseDto {
   @IsUUID() supplierId!: string;

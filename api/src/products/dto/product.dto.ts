@@ -66,11 +66,11 @@ export class ProductDto {
   @Matches(/^\d{1,11}(\.\d{1,3})?$/)
   packageVolumeMl?: string | null;
 
-  // Até 10 dígitos inteiros e 4 decimais.
+  // Até 10 dígitos inteiros e 10 decimais para custo proporcional de insumos.
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
-  @Matches(/^\d{1,10}(\.\d{1,4})?$/, {
+  @Matches(/^\d{1,10}(\.\d{1,10})?$/, {
     message: 'Preço de custo inválido.',
   })
   costPrice?: string;

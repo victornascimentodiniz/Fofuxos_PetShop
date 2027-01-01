@@ -16,9 +16,12 @@ try {
   // Caso o armazenamento do navegador esteja indisponível, usa o tema claro.
 }
 import App from './App.tsx'
+import DiagnosticBoundary from './DiagnosticBoundary'
+import { startDiagnostics } from './services/diagnostics'
+startDiagnostics()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <DiagnosticBoundary><App /></DiagnosticBoundary>
   </StrictMode>,
 )
